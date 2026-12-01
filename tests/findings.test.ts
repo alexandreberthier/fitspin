@@ -82,7 +82,7 @@ describe('buildFindings', () => {
   it('rates the hip angle only for road bikes', () => {
     const other = buildFindings(summary({ hipAtTdc: metric(80) }), 'trekking').find((f) => f.id === 'hip')!
     expect(other.rating).toBe('info')
-    expect(other.text).toContain('kein Richtwert')
+    expect(other.text).toContain('kein belegter Richtwert')
     const unknown = buildFindings(summary({ hipAtTdc: metric(80) })).find((f) => f.id === 'hip')!
     expect(unknown.rating).toBe('info')
     expect(unknown.text).toContain('Dein Rad')
@@ -113,3 +113,30 @@ describe('triathlon / time-trial bikes', () => {
   })
 })
 
+
+describe('mountain bike, trekking and gravel references', () => {
+  const find = (s: CycleSummary, bike: Parameters<typeof buildFindings>[1], id: string) =>
+    buildFindings(s, bike).find((f) => f.id === id)!
+
+  it('rates hip, back and shoulder against the MTB ranges (Scoz et al. 2021)', () => {
+    const s = summary({ hipAtTdc: metric(70), back: metric(55), shoulder: metric(65) })
+    expect(find(s, 'mtb', 'hip')).toMatchObject({ rating: 'ok', range: { min: 66, max: 76 } })
+    expect(find(s, 'mtb', 'back')).toMatchObject({ rating: 'ok', range: { min: 50, max: 65 } })
+    expect(find(s, 'mtb', 'shoulder')).toMatchObject({ rating: 'ok', range: { min: 60, max: 70 } })
+    expect(find(summary({ back: metric(40) }), 'mtb', 'back').text).toContain('höherer Lenker')
+  })
+
+  it('rates only the shoulder for trekking bikes (ADAC 70–90°)', () => {
+    const s = summary({ shoulder: metric(95), hipAtTdc: metric(80), back: metric(60) })
+    expect(find(s, 'trekking', 'shoulder')).toMatchObject({ rating: 'high' })
+    expect(find(s, 'trekking', 'shoulder').text).toContain('näher')
+    expect(find(s, 'trekking', 'hip').rating).toBe('info')
+    expect(find(s, 'trekking', 'back').rating).toBe('info')
+  })
+
+  it('shows upper-body values for gravel bikes as information only', () => {
+    const s = summary({ shoulder: metric(95), hipAtTdc: metric(80), back: metric(60) })
+    for (const id of ['hip', 'back', 'shoulder']) expect(find(s, 'gravel', id).rating).toBe('info')
+    expect(find(s, 'gravel', 'knee').rating).toBe('ok') // knee is rated for every bike
+  })
+})

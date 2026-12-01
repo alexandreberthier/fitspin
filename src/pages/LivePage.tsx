@@ -12,6 +12,7 @@ import { isLevel, type Level } from '../lib/level'
 import { LiveRevolutionTracker, type LiveValues } from '../lib/liveCycle'
 import { evaluateReadiness, ReadyHold, type Readiness } from '../lib/autoStart'
 import { STATUS } from '../lib/status'
+import { upperReference } from '../lib/references'
 import { beep, createAudio } from '../lib/sound'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
 import { startViewer, type LinkStatus } from '../live/phoneLink'
@@ -852,6 +853,10 @@ function feedTracker(
 
 /** Live values of the last revolutions, shown on top of the camera picture. */
 function LiveValuesBar({ values, bikeType }: { values: LiveValues; bikeType: BikeType | null }) {
+  const ratingOf = (metric: 'hip' | 'back', value: number | null) => {
+    const ref = upperReference(metric, bikeType)
+    return value !== null && ref ? rate(value, ref.range) : null
+  }
   const items: { label: string; value: number | null; rating: ReturnType<typeof rate> | null }[] = [
     {
       label: 'Knie unten',
@@ -861,12 +866,12 @@ function LiveValuesBar({ values, bikeType }: { values: LiveValues; bikeType: Bik
     {
       label: 'Hüfte oben',
       value: values.hipAtTdc,
-      rating: values.hipAtTdc !== null && bikeType === 'road' ? rate(values.hipAtTdc, REFERENCE.hipAngleAtTdc) : null,
+      rating: ratingOf('hip', values.hipAtTdc),
     },
     {
       label: 'Rücken',
       value: values.back,
-      rating: values.back !== null && bikeType === 'tt' ? rate(values.back, REFERENCE.triBackAngle) : null,
+      rating: ratingOf('back', values.back),
     },
   ]
   return (

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ADJUST } from '../config'
 import { formatRange, handlebarHeightChange, saddleHeightChange } from '../lib/adjust'
 import type { CycleSummary, Finding } from '../lib/analysis'
+import { handlebarDirection, upperReference } from '../lib/references'
 import type { BikeProfile } from '../settings'
 
 interface Props {
@@ -125,12 +126,18 @@ function CrankInfo({ crankLengthMm }: { crankLengthMm: number | null }) {
 export function Adjustments({ summary, findings, profile }: Props) {
   const knee = findings.find((f) => f.id === 'knee')
   const hip = findings.find((f) => f.id === 'hip')
-  const kneeOff = knee?.rating === 'low' || knee?.rating === 'high'
-  const hipOff = hip?.rating === 'low' || hip?.rating === 'high' // only rated for road bikes
-  // Triathlon / time trial: back and shoulder angle are rated, adjusted via the arm pads.
-  const aeroOff = findings.filter((f) => (f.id === 'back' || f.id === 'shoulder') && (f.rating === 'low' || f.rating === 'high'))
+  const off = (f: Finding | undefined) => f?.rating === 'low' || f?.rating === 'high'
+  const kneeOff = off(knee)
+  const hipOff = off(hip)
+  const tt = profile.bikeType === 'tt'
+  // Upper-body values that are rated for this bike type and outside their range.
+  const upperOff = findings.filter((f) => (f.id === 'hip' || f.id === 'back' || f.id === 'shoulder') && off(f))
   const saddle = saddleHeightChange(summary, profile.crankLengthMm)
-  const bars = handlebarHeightChange(summary, profile.crankLengthMm)
+  const hipRef = upperReference('hip', profile.bikeType)
+  const bars = hipRef ? handlebarHeightChange(summary, profile.crankLengthMm, hipRef.range) : null
+  const stepLabel = kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'
+  const direction = handlebarDirection(findings)
+  const conflict = direction === 'conflict'
 
   const saddleTarget =
     saddle && profile.saddleHeightMm
@@ -146,7 +153,7 @@ export function Adjustments({ summary, findings, profile }: Props) {
     <section className="flex flex-col gap-4">
       <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Was du einstellen kannst</h2>
 
-      {!kneeOff && !hipOff && aeroOff.length === 0 && (
+      {!kneeOff && upperOff.length === 0 && (
         <p className="rounded-[2rem] bg-leaf-soft p-6">
           Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.
         </p>
@@ -187,59 +194,56 @@ export function Adjustments({ summary, findings, profile }: Props) {
         </div>
       )}
 
-      {hipOff && hip && (
+      {upperOff.length > 0 && (
         <div className="rounded-[2rem] bg-white/80 p-6">
-          <p className="text-sm font-semibold text-ink-soft">{kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'}</p>
+          <p className="text-sm font-semibold text-ink-soft">{stepLabel}</p>
           <h3 className="mt-1 font-display text-xl font-bold tracking-tight">
-            Lenker {hip.rating === 'low' ? 'höher' : 'tiefer'} stellen
+            {tt
+              ? 'Armauflagen anpassen'
+              : conflict
+                ? 'Lenker / Vorbau prüfen'
+                : direction
+                  ? `Lenker ${direction === 'up' ? 'höher' : 'tiefer'} stellen`
+                  : 'Lenker / Vorbau anpassen'}
           </h3>
           {kneeOff && (
             <p className="mt-2">
-              Stell zuerst die Sattelhöhe ein und miss dann neu – die Sattelhöhe verändert auch den Hüftwinkel.
+              Stell zuerst die Sattelhöhe ein und miss dann neu – sie verändert auch Hüft-, Rücken- und Schulterwinkel.
             </p>
-          )}
-          {bars ? (
-            <p className="mt-2">
-              Grobe Schätzung: <strong>{formatRange(bars)}</strong> {bars.direction === 'up' ? 'höher' : 'tiefer'}.
-              Das ist nur ein Anhaltspunkt – Arme und Ellbogen gleichen viel aus. Spacer gibt es meist in 5- und
-              10-mm-Stärke.
-            </p>
-          ) : (
-            !profile.crankLengthMm && (
-              <p className="mt-2">Mit deiner Kurbellänge (unter „Dein Rad“) gibt es auch hier eine grobe Schätzung.</p>
-            )
-          )}
-          <div className="mt-4">
-            <HandlebarGuide />
-          </div>
-        </div>
-      )}
-
-      {aeroOff.length > 0 && (
-        <div className="rounded-[2rem] bg-white/80 p-6">
-          <p className="text-sm font-semibold text-ink-soft">{kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'}</p>
-          <h3 className="mt-1 font-display text-xl font-bold tracking-tight">Armauflagen anpassen</h3>
-          {kneeOff && (
-            <p className="mt-2">Stell zuerst die Sattelhöhe ein und miss dann neu – sie verändert auch Rücken- und Schulterwinkel.</p>
           )}
           <ul className="mt-2 list-disc space-y-1.5 pl-5">
-            {aeroOff.map((f) => (
+            {upperOff.map((f) => (
               <li key={f.id}>{f.text}</li>
             ))}
           </ul>
+          {conflict && (
+            <p className="mt-2 rounded-2xl bg-sun-soft/70 p-3 text-sm">
+              Hüft- und Rückenwinkel zeigen in verschiedene Richtungen. Das spricht eher dafür, dass die Sattelposition
+              oder die Kameraposition nicht passt, als für eine bestimmte Lenkerhöhe. Prüfe zuerst Sattel und Kamera und
+              miss neu – oder lass dir von einem Bike-Fitter helfen.
+            </p>
+          )}
+          {!tt && hipOff && !conflict && bars && (
+            <p className="mt-2">
+              Grobe Schätzung für den Lenker: <strong>{formatRange(bars)}</strong>{' '}
+              {bars.direction === 'up' ? 'höher' : 'tiefer'}. Das ist nur ein Anhaltspunkt – Arme und Ellbogen gleichen
+              viel aus. Spacer gibt es meist in 5- und 10-mm-Stärke.
+            </p>
+          )}
+          {!tt && hipOff && !conflict && !bars && !profile.crankLengthMm && (
+            <p className="mt-2">Mit deiner Kurbellänge (unter „Dein Rad“) gibt es auch eine grobe Schätzung in mm.</p>
+          )}
           <p className="mt-2 text-sm text-ink-soft">
-            Orientierungswerte aus Fitter- und Trainer-Erfahrung. Ändere immer nur eine Sache und miss danach neu.
+            Richt- bzw. Orientierungswerte für deinen Radtyp. Ändere immer nur eine Sache und miss danach neu.
           </p>
-          <div className="mt-4">
-            <PadGuide />
-          </div>
+          <div className="mt-4">{tt ? <PadGuide /> : <HandlebarGuide />}</div>
         </div>
       )}
 
       <div className="flex flex-col gap-2 rounded-[2rem] bg-white/60 p-4 sm:p-5">
         <h3 className="px-1 font-display text-lg font-bold tracking-tight">Anleitungen &amp; Hintergrund</h3>
         {!kneeOff && <SaddleGuide />}
-        {!hipOff && <HandlebarGuide />}
+        {(upperOff.length === 0 || tt) && <HandlebarGuide />}
         <CrankInfo crankLengthMm={profile.crankLengthMm} />
       </div>
     </section>

@@ -21,6 +21,7 @@ import {
   type Point,
 } from './geometry'
 import type { BikeType } from '../settings'
+import { upperReference } from './references'
 
 /** Joint angles of one frame in degrees; null = not measurable in this frame. */
 export interface FrameAngles {
@@ -338,34 +339,20 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
 
   const knee = summary.kneeAtBdc
   const kneeRating = knee ? rate(knee.median, REFERENCE.kneeFlexionAtBdc) : null
-  const hip = summary.hipAtTdc
-  // The hip reference range applies to road bikes only (CLAUDE.md); for other
-  // bikes (or if unknown) the value is shown for information only.
-  const hipRated = bikeType === 'road'
-  const hipRating = hip ? (hipRated ? rate(hip.median, REFERENCE.hipAngleAtTdc) : 'info') : null
   const ankle = summary.ankleAtBdc
   const ankleRating = ankle ? rate(ankle.median, REFERENCE.anklePlantarflexionAtBdc) : null
-  const shoulder = summary.shoulder
-  const back = summary.back
   const elbow = summary.elbow
-  const tt = bikeType === 'tt'
 
   const notMeasurable = 'Nicht messbar – die nötigen Punkte wurden zu unsicher erkannt.'
+  const noReference =
+    bikeType === null
+      ? 'Ob und wie dieser Wert bewertet wird, hängt vom Radtyp ab. Gib unter „Dein Rad“ an, welches Rad du fährst.'
+      : 'Für dein Rad ist hierfür kein belegter Richtwert hinterlegt, daher dient der Wert nur zur Information.'
 
   const kneeText = {
     low: 'Dein Bein ist am unteren Totpunkt stärker gestreckt als der Richtwert. Das spricht eher für einen etwas zu hohen Sattel. Richtwert: Sattel etwas tiefer stellen – in kleinen Schritten und danach erneut messen.',
     high: 'Dein Knie ist am unteren Totpunkt stärker gebeugt als der Richtwert. Das spricht eher für einen etwas zu tiefen Sattel. Richtwert: Sattel etwas höher stellen – in kleinen Schritten und danach erneut messen.',
     ok: 'Die Kniebeugung am unteren Totpunkt liegt im Richtwertbereich. Die Sattelhöhe passt nach dieser Messung.',
-  }
-
-  const hipText = {
-    low: 'Der Hüftwinkel am oberen Totpunkt ist kleiner als der Richtwert, die Hüfte ist also recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher oder näher (z. B. Spacer, kürzerer Vorbau). Prüfe aber zuerst die Sattelhöhe.',
-    high: 'Der Hüftwinkel am oberen Totpunkt ist größer als der Richtwert – du sitzt eher aufrecht. Für Komfort ist das in Ordnung; wer sportlicher sitzen möchte, kann den Lenker etwas tiefer oder weiter vorne montieren.',
-    ok: 'Der Hüftwinkel am oberen Totpunkt liegt im Richtwertbereich für ein Rennrad.',
-    info:
-      bikeType === null
-        ? 'Der Richtwert für den Hüftwinkel gilt fürs Rennrad. Gib unter „Dein Rad“ an, welches Rad du fährst – beim Rennrad wird der Wert dann bewertet.'
-        : 'Der Richtwert für den Hüftwinkel gilt fürs Rennrad. Für dein Rad ist kein Richtwert hinterlegt, daher dient der Wert nur zur Information.',
   }
 
   // The ankle angle depends strongly on pedalling style, so it is only used to
@@ -385,6 +372,21 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
         : 'Deine Ferse ist am unteren Totpunkt tiefer als der Richtwert. Das hängt stark vom Tretstil ab und ist allein kein Grund, etwas zu verstellen.'
   }
 
+  /** Hip, back and shoulder: rated if a reference exists for the bike type (lib/references.ts). */
+  const upper = (
+    id: 'hip' | 'back' | 'shoulder',
+    title: string,
+    metric: MetricSummary | null,
+    infoText: string,
+    fallback: Pick<Finding, 'reference' | 'target'>,
+  ): Finding => {
+    const ref = upperReference(id, bikeType)
+    if (!metric) return { id, title, metric, ...fallback, rating: null, text: notMeasurable }
+    if (!ref) return { id, title, metric, ...fallback, rating: 'info', text: infoText }
+    const rating = rate(metric.median, ref.range)
+    return { id, title, metric, reference: `${rangeText(ref.range)} (${ref.label})`, range: ref.range, rating, text: ref.text[rating] }
+  }
+
   return [
     {
       id: 'knee',
@@ -395,15 +397,9 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       rating: kneeRating,
       text: kneeRating ? kneeText[kneeRating] : notMeasurable,
     },
-    {
-      id: 'hip',
-      title: 'Hüftwinkel am oberen Totpunkt',
-      metric: hip,
-      reference: `${rangeText(REFERENCE.hipAngleAtTdc)} (Rennrad)`,
-      range: REFERENCE.hipAngleAtTdc,
-      rating: hipRating,
-      text: hipRating ? hipText[hipRating] : notMeasurable,
-    },
+    upper('hip', 'Hüftwinkel am oberen Totpunkt', summary.hipAtTdc, noReference, {
+      reference: 'kein Richtwert für dein Rad (Info)',
+    }),
     {
       id: 'ankle',
       title: 'Fußstellung am unteren Totpunkt (Näherung)',
@@ -413,42 +409,20 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       rating: ankleRating,
       text: ankleTextValue,
     },
-    {
-      id: 'shoulder',
-      title: 'Schulterwinkel (Rumpf–Oberarm)',
-      metric: shoulder,
-      ...(tt
-        ? { reference: `${rangeText(REFERENCE.triShoulderAngle)} (Aero-Position)`, range: REFERENCE.triShoulderAngle }
-        : { reference: `ca. ${REFERENCE.shoulderAngleTarget}°`, target: REFERENCE.shoulderAngleTarget }),
-      rating: shoulder ? (tt ? rate(shoulder.median, REFERENCE.triShoulderAngle) : 'info') : null,
-      text: !shoulder
-        ? notMeasurable
-        : !tt
-          ? 'Nur zur Information: Für diesen Wert ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.'
-          : {
-              low: 'Deine Ellbogen liegen eher hinter der Schulter. Richtwert: die Armauflagen (Pads) etwas weiter nach vorne setzen.',
-              high: 'Deine Arme sind weit nach vorne gestreckt. Richtwert: die Armauflagen (Pads) etwas näher zum Sattel setzen.',
-              ok: 'Der Schulterwinkel liegt im Orientierungsbereich für die Aero-Position.',
-            }[rate(shoulder.median, REFERENCE.triShoulderAngle)],
-    },
-    {
-      id: 'back',
-      title: tt ? 'Rückenwinkel (Aero-Position)' : 'Rückenwinkel – Aero-Anzeiger',
-      metric: back,
-      ...(tt
-        ? { reference: `${rangeText(REFERENCE.triBackAngle)} zur Waagerechten`, range: REFERENCE.triBackAngle }
-        : { reference: 'kein Richtwert (Info)' }),
-      rating: back ? (tt ? rate(back.median, REFERENCE.triBackAngle) : 'info') : null,
-      text: !back
-        ? notMeasurable
-        : !tt
-          ? 'Winkel deines Rückens zur Waagerechten. Je flacher, desto weniger Luftwiderstand – aber desto mehr Belastung für Rücken, Nacken und Hüfte. Für dein Rad ist kein Richtwert hinterlegt; der Wert eignet sich gut zum Vergleichen zwischen Messungen.'
-          : {
-              low: 'Dein Rücken ist sehr flach – sehr aerodynamisch, aber anstrengend. Prüfe, ob du die Position über die ganze Distanz halten kannst; sonst die Armauflagen etwas höher setzen.',
-              high: 'Dein Rücken ist steiler als der Orientierungsbereich. Aerodynamisch wäre mehr drin: die Armauflagen schrittweise tiefer setzen und prüfen, ob du die Position gut halten kannst.',
-              ok: 'Dein Rückenwinkel liegt im Orientierungsbereich für Triathlon und Zeitfahren.',
-            }[rate(back.median, REFERENCE.triBackAngle)],
-    },
+    upper(
+      'shoulder',
+      'Schulterwinkel (Rumpf–Oberarm)',
+      summary.shoulder,
+      'Nur zur Information: Für deinen Radtyp ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.',
+      { reference: `ca. ${REFERENCE.shoulderAngleTarget}°`, target: REFERENCE.shoulderAngleTarget },
+    ),
+    upper(
+      'back',
+      bikeType === 'tt' ? 'Rückenwinkel (Aero-Position)' : upperReference('back', bikeType) ? 'Rückenwinkel' : 'Rückenwinkel – Aero-Anzeiger',
+      summary.back,
+      'Winkel deines Rückens zur Waagerechten. Je flacher, desto weniger Luftwiderstand – aber desto mehr Belastung für Rücken, Nacken und Hüfte. Für dein Rad ist kein Richtwert hinterlegt; der Wert eignet sich gut zum Vergleichen zwischen Messungen.',
+      { reference: 'kein Richtwert (Info)' },
+    ),
     {
       id: 'elbow',
       title: 'Ellbogenwinkel',

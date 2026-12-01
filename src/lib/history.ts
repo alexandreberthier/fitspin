@@ -4,6 +4,7 @@ import { REFERENCE } from '../config'
 import type { BikeProfile, BikeType } from '../settings'
 import { mmPerPixel } from './adjust'
 import { rate, type CycleSummary, type MetricSummary, type Rating } from './analysis'
+import { upperReference } from './references'
 
 export type MetricKey = 'kneeAtBdc' | 'hipAtTdc' | 'ankleAtBdc' | 'shoulder' | 'back' | 'elbow'
 export type CompareKey = MetricKey | 'reachMm' | 'dropMm'
@@ -110,11 +111,11 @@ export function ratingFor(key: CompareKey, value: number, bikeType: BikeType | n
     case 'ankleAtBdc':
       return rate(value, REFERENCE.anklePlantarflexionAtBdc)
     case 'hipAtTdc':
-      return bikeType === 'road' ? rate(value, REFERENCE.hipAngleAtTdc) : null
     case 'back':
-      return bikeType === 'tt' ? rate(value, REFERENCE.triBackAngle) : null
-    case 'shoulder':
-      return bikeType === 'tt' ? rate(value, REFERENCE.triShoulderAngle) : null
+    case 'shoulder': {
+      const ref = upperReference(key === 'hipAtTdc' ? 'hip' : key, bikeType)
+      return ref ? rate(value, ref.range) : null
+    }
     default:
       return null
   }

@@ -45,6 +45,27 @@ export const REFERENCE = {
   /** Shoulder angle (trunk–upper arm) in the aero position, 80–90°. Fitter guidance:
    *  BikeFit ~90°, Empfield ~80° (different landmarks). */
   triShoulderAngle: { min: 80, max: 90 } satisfies Range,
+
+  // --- Mountain bike ---
+  // Source: Scoz et al. (2021), "Discomfort, pain and fatigue levels of 160 cyclists
+  // after a kinematic bike-fitting method", BMJ Open Sport Exerc Med 7:e001096,
+  // Table 2: reference ranges from 3D bike-fitting data (Retul), used for 160
+  // amateur mountain bikers. Approved by the project owner (Dec 2026).
+  // (The same table gives max. knee extension 32–42°, consistent with 33–43° above.)
+
+  /** Back angle to the horizontal (hip–shoulder), 50–65°. */
+  mtbBackAngle: { min: 50, max: 65 } satisfies Range,
+  /** Hip angle at its most closed point (knee–hip–shoulder), 66–76° – compared with
+   *  our hip angle at top dead centre, where the hip is most closed. */
+  mtbHipAngleClosed: { min: 66, max: 76 } satisfies Range,
+  /** Shoulder angle hip–shoulder–elbow, 60–70°. */
+  mtbShoulderAngle: { min: 60, max: 70 } satisfies Range,
+
+  // --- Trekking / city bike ---
+  /** Angle upper arm–trunk 70–90°. Source: ADAC advice on the riding position of
+   *  trekking and city bikes (consumer guide, not a study). Approved by the project
+   *  owner (Dec 2026). No sourced values for hip and back. */
+  trekkingShoulderAngle: { min: 70, max: 90 } satisfies Range,
 } as const
 
 export const ANALYSIS = {

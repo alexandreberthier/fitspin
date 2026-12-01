@@ -73,12 +73,16 @@ export function saddleHeightChange(summary: CycleSummary, crankLengthMm: number 
  * the trunk about the hip: Δheight ≈ trunk length · sin(Δangle). Arms and
  * elbows can compensate, so this is only a rough guide.
  */
-export function handlebarHeightChange(summary: CycleSummary, crankLengthMm: number | null): AdjustmentEstimate | null {
+export function handlebarHeightChange(
+  summary: CycleSummary,
+  crankLengthMm: number | null,
+  hipRange: Range = REFERENCE.hipAngleAtTdc,
+): AdjustmentEstimate | null {
   const scale = mmPerPixel(crankLengthMm, summary.ankleRadiusPx)
   const hip = summary.hipAtTdc?.median
   const torso = summary.segments.torso
   if (scale === null || hip === undefined || torso === null) return null
-  const aims = targets(hip, REFERENCE.hipAngleAtTdc)
+  const aims = targets(hip, hipRange)
   if (!aims) return null
   const torsoMm = torso * scale
   return estimate([Math.sin((aims[0] - hip) * RAD) * torsoMm, Math.sin((aims[1] - hip) * RAD) * torsoMm])
