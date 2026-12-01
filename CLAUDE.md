@@ -29,6 +29,8 @@ src/
   lib/analysis.ts   # Auswertung, Vergleich mit Richtwerten, Empfehlungstexte
   config.ts         # ALLE Richtwerte und Schwellen zentral, mit Quellenkommentar
   components/       # UI: Upload, Videoplayer mit Skelett-Overlay (Canvas), Diagramme, Bericht
+  pages/            # Seiten: Landingpage, Analyse-Ablauf
+  router.ts         # einfache Navigation über die Adresse (#/analyse)
   App.tsx
 public/models/
 tests/
@@ -85,11 +87,15 @@ npm run build
 3. Totpunkte und Umdrehungen erkennen, Werte mitteln
 4. Vergleich mit Richtwerten + Empfehlungen in Klartext
 5. Ergebnisseite / Bericht, Feinschliff am Handy
-6. (später) Live-Kamera (braucht HTTPS), KOPS-Näherung, Veröffentlichung als statische Website
+5b. Redesign „Clean & minimal“: Landingpage, geführter Ablauf (Schrittanzeige), Live-Modus mit Kamera
+    (Vorschau + Ausrichtungs-Check + Aufnahme, danach normale Auswertung), Handy per QR-Code im WLAN
+    (`npm run dev:handy`, Test-Zertifikat)
+6. (später) KOPS-Näherung, Veröffentlichung als statische Website
 
 ## Aktueller Stand
 <!-- Hier nach jeder Sitzung kurz eintragen, was fertig ist und was als Nächstes kommt. -->
 Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Schulterwinkel: Toleranzband fehlt (nur „ca. 90°“) – wird nur informativ angezeigt, keine Empfehlung.
 - Noch nicht mit echten Radfahrer-Videos getestet (nur synthetische Daten + Browser-Smoke-Test in Edge).
-- Als Nächstes: Test mit echten Videos, dann Meilenstein 6 (Live-Kamera, KOPS-Näherung, Veröffentlichung).
+- Meilenstein 5b in Arbeit: Schritt 1 (Design-Grundlage + Landingpage) fertig. Als Nächstes: geführter Ablauf,
+  dann Live-Modus, dann QR-Code/WLAN.
