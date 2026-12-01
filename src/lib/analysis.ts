@@ -1,4 +1,4 @@
-import { ANALYSIS, PLAUSIBILITY, REFERENCE, type Range } from '../config'
+import { ANALYSIS, PLAUSIBILITY, REFERENCE, SOURCES, type Range } from '../config'
 import { JOINTS, LANDMARK_INDEX, type Joint, type PoseFrame, type Side } from '../pose/landmarks'
 import {
   buildRevolutions,
@@ -322,6 +322,8 @@ export interface Finding {
   range?: Range
   /** Single target value (shoulder), if no range is defined. */
   target?: number
+  /** Short literature source of the reference (shown in the report). */
+  source?: string
   rating: Rating | null
   /** Plain-language explanation and suggestion (always phrased as a guideline). */
   text: string
@@ -378,13 +380,22 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
     title: string,
     metric: MetricSummary | null,
     infoText: string,
-    fallback: Pick<Finding, 'reference' | 'target'>,
+    fallback: Pick<Finding, 'reference' | 'target' | 'source'>,
   ): Finding => {
     const ref = upperReference(id, bikeType)
     if (!metric) return { id, title, metric, ...fallback, rating: null, text: notMeasurable }
     if (!ref) return { id, title, metric, ...fallback, rating: 'info', text: infoText }
     const rating = rate(metric.median, ref.range)
-    return { id, title, metric, reference: `${rangeText(ref.range)} (${ref.label})`, range: ref.range, rating, text: ref.text[rating] }
+    return {
+      id,
+      title,
+      metric,
+      reference: `${rangeText(ref.range)} (${ref.label})`,
+      range: ref.range,
+      rating,
+      text: ref.text[rating],
+      source: ref.source,
+    }
   }
 
   return [
@@ -394,6 +405,7 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       metric: knee,
       reference: `${rangeText(REFERENCE.kneeFlexionAtBdc)} (dynamisch gemessen)`,
       range: REFERENCE.kneeFlexionAtBdc,
+      source: SOURCES.knee,
       rating: kneeRating,
       text: kneeRating ? kneeText[kneeRating] : notMeasurable,
     },
@@ -406,6 +418,7 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       metric: ankle,
       reference: `${rangeText(REFERENCE.anklePlantarflexionAtBdc)} Plantarflexion`,
       range: REFERENCE.anklePlantarflexionAtBdc,
+      source: SOURCES.ankle,
       rating: ankleRating,
       text: ankleTextValue,
     },
@@ -414,7 +427,9 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       'Schulterwinkel (Rumpf–Oberarm)',
       summary.shoulder,
       'Nur zur Information: Für deinen Radtyp ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.',
-      { reference: `ca. ${REFERENCE.shoulderAngleTarget}°`, target: REFERENCE.shoulderAngleTarget },
+      bikeType === 'road'
+        ? { reference: `ca. ${REFERENCE.shoulderAngleTarget}°`, target: REFERENCE.shoulderAngleTarget, source: SOURCES.shoulderRoad }
+        : { reference: 'kein Richtwert für dein Rad (Info)' },
     ),
     upper(
       'back',

@@ -114,4 +114,5 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Richtwerte je Radtyp zentral in src/lib/references.ts: Rennrad (Hüfte), Triathlon (Rücken, Schulter),
   MTB (Rücken 50–65°, Hüfte 66–76°, Schulter 60–70°; Scoz et al. 2021), Trekking (Schulter 70–90°; ADAC),
   Gravel nur Info. Widersprechen sich Hüfte und Rücken, gibt es keine Lenker-Richtung.
+- Alle Richtwerte haben Literaturquellen (config.ts, SOURCES) und der Bericht zeigt sie an. Radtyp „Anderes“ entfernt.
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

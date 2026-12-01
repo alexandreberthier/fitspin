@@ -182,6 +182,7 @@ export function Report({
               Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
             </p>
           )}
+          {knee?.source && <p className="mt-4 text-xs opacity-80">Quelle Richtwert: {knee.source}</p>}
         </section>
       )}
 

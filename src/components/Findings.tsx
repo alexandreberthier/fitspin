@@ -33,6 +33,7 @@ export function Findings({ findings }: Props) {
               {' · '}Richtwert: {f.reference}
             </p>
             <p className="mt-3">{f.text}</p>
+            {f.source && <p className="mt-2 text-xs text-ink-soft">Quelle: {f.source}</p>}
           </li>
         )
       })}

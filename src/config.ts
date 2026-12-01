@@ -1,8 +1,10 @@
 // Central place for ALL reference values and thresholds.
 //
-// Source of the reference ranges: project specification (CLAUDE.md, section
-// "Fachliche Regeln"). Do not change them without the project owner's OK and
-// do not add new ones without a source.
+// The reference ranges were specified by the project owner (CLAUDE.md, section
+// "Fachliche Regeln") or added after research with the owner's approval; every
+// range names its literature source below and in SOURCES (shown in the report).
+// Do not change them without the project owner's OK and do not add new ones
+// without a source.
 
 /** A reference range in degrees. */
 export interface Range {
@@ -12,23 +14,28 @@ export interface Range {
 
 export const REFERENCE = {
   /** Knee flexion at bottom dead centre, DYNAMIC measurement (video).
-   *  Source: CLAUDE.md. Background: the static range 25–35° goes back to
-   *  Holmes et al. (1994). Dynamic knee flexion at 6 o'clock is larger than
-   *  static – Bini & Hume (2016, Human Movement) report ~8.2°, which matches
-   *  33–43°; a Vicon study (AUT, 15 subjects) found +5.4° and suggests 30–40°. */
+   *  Sources: static range 25–35° – Holmes et al. (1994), listed as "scientifically
+   *  based" in the review of recommended positions (PMC9219349). Dynamic knee
+   *  flexion at 6 o'clock is larger than static – Bini & Hume (2016, Human
+   *  Movement) report ~8.2°, which gives 33–43°. Consistent with Scoz et al.
+   *  (2021): max. knee extension 32–42° in 3D fitting data. (A Vicon study, AUT,
+   *  15 subjects, found +5.4° and suggests 30–40°.) */
   kneeFlexionAtBdc: { min: 33, max: 43 } satisfies Range,
 
-  /** Ankle plantarflexion at bottom dead centre, approx. 5–15°. Source: CLAUDE.md. */
+  /** Ankle plantarflexion at bottom dead centre, approx. 5–15°. Sources: Burt (2014),
+   *  practitioner experience; de Vey Mestdagh (1998) gives 13° (both listed in the
+   *  review PMC9219349). No controlled studies; ankle angles vary a lot between riders. */
   anklePlantarflexionAtBdc: { min: 5, max: 15 } satisfies Range,
 
   /** Hip angle (shoulder–hip–knee) at top dead centre, road bike, approx. 55–65°.
-   *  Source: CLAUDE.md. Background: listed in a review of recommended positions
-   *  as practitioner guidance (Burt 2014), not validated by controlled studies. */
+   *  Source: Burt (2014), practitioner experience, listed in the review of
+   *  recommended positions (PMC9219349); not validated by controlled studies. */
   hipAngleAtTdc: { min: 55, max: 65 } satisfies Range,
 
-  /** Shoulder angle (trunk–upper arm), approx. 90°. Source: CLAUDE.md.
-   *  OPEN QUESTION: the specification gives no tolerance band, so the app
-   *  shows this value for information only and makes no recommendation. */
+  /** Shoulder angle (trunk–upper arm) on a road bike, approx. 90° with hands on the
+   *  hoods. Source: rule of thumb of bike-fitting guides (e.g. REI); the review
+   *  PMC9219349 lists no studies for the shoulder. No tolerance band is sourced,
+   *  so the app shows this value for information only. */
   shoulderAngleTarget: 90,
 
   // --- Triathlon / time-trial bikes (aero position) ---
@@ -110,6 +117,17 @@ export const PLAUSIBILITY = {
   /** Live mode: if a person was found in less than this share of the frames during
    *  recording, the analysis is skipped and the user asked to record again. */
   minLivePersonShare: 0.3,
+} as const
+
+/** Short source notes shown in the report next to each reference range. */
+export const SOURCES = {
+  knee: 'Holmes et al. 1994 (statisch 25–35°), Bini & Hume 2016 (dynamisch ca. 8° mehr)',
+  ankle: 'Burt 2014, de Vey Mestdagh 1998 (Praxiserfahrung, keine Studien)',
+  hipRoad: 'Burt 2014 (Praxiserfahrung von Bike-Fittern)',
+  shoulderRoad: 'Faustregel aus Bike-Fitting-Ratgebern – laut Übersichtsarbeit gibt es dazu noch keine Studien',
+  tt: 'Empfehlungen von Bike-Fittern und Trainern (BikeFit, Slowtwitch), Studie Univ. Birmingham',
+  mtb: 'Scoz et al. 2021, BMJ Open Sport & Exercise Medicine (3D-Bike-Fitting-Daten)',
+  trekking: 'ADAC-Ratgeber zur Sitzposition',
 } as const
 
 /** Adjustment hints. TECHNICAL value for user guidance, not a fitting reference. */

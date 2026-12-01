@@ -48,7 +48,7 @@ export function HistoryPage({ history, onDelete, onClear }: Props) {
                       <p className="font-display text-lg font-bold tracking-tight">{formatDateTime(m.date)}</p>
                       <p className="text-sm text-ink-soft">
                         {m.source === 'live' ? 'Live-Aufnahme' : 'Video'}
-                        {m.bikeType ? ` · ${BIKE_TYPES[m.bikeType]}` : ''} · {m.revolutions} Umdrehungen
+                        {m.bikeType && BIKE_TYPES[m.bikeType] ? ` · ${BIKE_TYPES[m.bikeType]}` : ''} · {m.revolutions} Umdrehungen
                       </p>
                       {m.note && <p className="mt-1 text-sm">„{m.note}“</p>}
                     </div>

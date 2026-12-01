@@ -1,7 +1,7 @@
 // Which reference range applies to the upper-body values for which bike type,
 // plus the plain-language hints. Single source for report, live view, history
 // and adjustment estimates. All ranges and their sources live in config.ts.
-import { REFERENCE, type Range } from '../config'
+import { REFERENCE, SOURCES, type Range } from '../config'
 import type { BikeType } from '../settings'
 
 export type UpperMetric = 'hip' | 'back' | 'shoulder'
@@ -12,11 +12,14 @@ export interface BikeReference {
   label: string
   /** Hints for below / above / inside the range (always phrased as guidance). */
   text: { low: string; high: string; ok: string }
+  /** Short literature source (shown in the report). */
+  source: string
 }
 
 const HIP_ROAD: BikeReference = {
   range: REFERENCE.hipAngleAtTdc,
   label: 'Rennrad',
+  source: SOURCES.hipRoad,
   text: {
     low: 'Der Hüftwinkel am oberen Totpunkt ist kleiner als der Richtwert, die Hüfte ist also recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher oder näher (z. B. Spacer, kürzerer Vorbau). Prüfe aber zuerst die Sattelhöhe.',
     high: 'Der Hüftwinkel am oberen Totpunkt ist größer als der Richtwert – du sitzt eher aufrecht. Für Komfort ist das in Ordnung; wer sportlicher sitzen möchte, kann den Lenker etwas tiefer oder weiter vorne montieren.',
@@ -27,6 +30,7 @@ const HIP_ROAD: BikeReference = {
 const HIP_MTB: BikeReference = {
   range: REFERENCE.mtbHipAngleClosed,
   label: 'MTB',
+  source: SOURCES.mtb,
   text: {
     low: 'Der Hüftwinkel oben ist kleiner als der Orientierungsbereich fürs MTB – die Hüfte ist recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher (Spacer, Lenker mit mehr Rise) oder ein kürzerer Vorbau. Prüfe aber zuerst die Sattelhöhe.',
     high: 'Der Hüftwinkel oben ist größer als der Orientierungsbereich fürs MTB – du sitzt eher aufrecht. Für Touren ist das in Ordnung; für mehr Druck aufs Vorderrad bergauf kann ein etwas tieferer Lenker helfen.',
@@ -37,6 +41,7 @@ const HIP_MTB: BikeReference = {
 const BACK_TT: BikeReference = {
   range: REFERENCE.triBackAngle,
   label: 'Aero-Position',
+  source: SOURCES.tt,
   text: {
     low: 'Dein Rücken ist sehr flach – sehr aerodynamisch, aber anstrengend. Prüfe, ob du die Position über die ganze Distanz halten kannst; sonst die Armauflagen etwas höher setzen.',
     high: 'Dein Rücken ist steiler als der Orientierungsbereich. Aerodynamisch wäre mehr drin: die Armauflagen schrittweise tiefer setzen und prüfen, ob du die Position gut halten kannst.',
@@ -47,6 +52,7 @@ const BACK_TT: BikeReference = {
 const BACK_MTB: BikeReference = {
   range: REFERENCE.mtbBackAngle,
   label: 'MTB',
+  source: SOURCES.mtb,
   text: {
     low: 'Dein Rücken ist flacher als der Orientierungsbereich fürs MTB. Ein etwas höherer Lenker (Spacer, Lenker mit mehr Rise) entlastet Rücken und Nacken.',
     high: 'Du sitzt aufrechter als der Orientierungsbereich fürs MTB. Für Komfort ist das in Ordnung; ein etwas tieferer oder weiter vorne liegender Lenker bringt mehr Gewicht aufs Vorderrad.',
@@ -57,6 +63,7 @@ const BACK_MTB: BikeReference = {
 const SHOULDER_TT: BikeReference = {
   range: REFERENCE.triShoulderAngle,
   label: 'Aero-Position',
+  source: SOURCES.tt,
   text: {
     low: 'Deine Ellbogen liegen eher hinter der Schulter. Richtwert: die Armauflagen (Pads) etwas weiter nach vorne setzen.',
     high: 'Deine Arme sind weit nach vorne gestreckt. Richtwert: die Armauflagen (Pads) etwas näher zum Sattel setzen.',
@@ -67,6 +74,7 @@ const SHOULDER_TT: BikeReference = {
 const SHOULDER_MTB: BikeReference = {
   range: REFERENCE.mtbShoulderAngle,
   label: 'MTB',
+  source: SOURCES.mtb,
   text: {
     low: 'Deine Arme sind recht nah am Körper. Ein etwas längerer Vorbau oder ein Lenker mit weniger Backsweep kann helfen.',
     high: 'Deine Arme sind weit nach vorne gestreckt. Ein kürzerer Vorbau oder ein Lenker mit mehr Backsweep kann helfen.',
@@ -77,6 +85,7 @@ const SHOULDER_MTB: BikeReference = {
 const SHOULDER_TREKKING: BikeReference = {
   range: REFERENCE.trekkingShoulderAngle,
   label: 'Trekking / City',
+  source: SOURCES.trekking,
   text: {
     low: 'Deine Arme sind recht nah am Körper. Der Lenker darf etwas weiter vorne sitzen, z. B. mit einem längeren oder flacheren Vorbau.',
     high: 'Deine Arme sind weit nach vorne gestreckt. Hol den Lenker etwas näher, z. B. mit einem kürzeren oder steileren (verstellbaren) Vorbau.',

@@ -64,6 +64,7 @@ export function AeroSection({ summary, back, profile }: Props) {
           </div>
           {back.range && <RangeBar value={back.metric.median} spread={back.metric.sd} range={back.range} />}
           <p className="mt-3">{back.text}</p>
+          {back.source && <p className="mt-2 text-xs text-ink-soft">Quelle: {back.source}</p>}
           <p className="mt-2 text-sm text-ink-soft">
             Den echten Luftwiderstand kann die App von der Seite nicht messen – der Rückenwinkel ist nur ein grober
             Anzeiger. Er stimmt nur, wenn die Kamera gerade stand (Wasserwaage).

@@ -33,7 +33,7 @@ export function useModelSetting(): [ModelVariant, (model: ModelVariant) => void]
   return [model, setModel]
 }
 
-export type BikeType = 'road' | 'tt' | 'gravel' | 'trekking' | 'mtb' | 'other'
+export type BikeType = 'road' | 'tt' | 'gravel' | 'trekking' | 'mtb'
 
 export const BIKE_TYPES: Record<BikeType, string> = {
   road: 'Rennrad',
@@ -41,7 +41,6 @@ export const BIKE_TYPES: Record<BikeType, string> = {
   gravel: 'Gravel',
   trekking: 'Trekking / City',
   mtb: 'Mountainbike',
-  other: 'Anderes',
 }
 
 /** Common crank lengths in mm (printed on the inside of the crank arm). */
