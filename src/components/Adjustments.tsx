@@ -79,6 +79,23 @@ function HandlebarGuide() {
   )
 }
 
+function PadGuide() {
+  return (
+    <Guide title="So passt du die Armauflagen an">
+      <ol className="list-decimal space-y-1.5 pl-5">
+        <li>Höhe: Distanzstücke unter den Armauflagen (Pads) hinzufügen oder entfernen – höher = aufrechter Rücken.</li>
+        <li>Vor/zurück: Pads in andere Montagelöcher setzen oder verschieben – weiter vorne = größerer Schulterwinkel.</li>
+        <li>Schrauben mit dem aufgedruckten Drehmoment festziehen, danach Lenkung und Bremsen prüfen.</li>
+        <li>Neue Position erst auf der Rolle testen und neu messen, dann draußen.</li>
+      </ol>
+      <p className="mt-3 text-ink-soft">
+        Bei integrierten Aero-Cockpits oder Unsicherheit: Fachwerkstatt oder Bike-Fitter. Beachte auch die Regeln deines
+        Wettkampfs zu Auflieger-Maßen.
+      </p>
+    </Guide>
+  )
+}
+
 function CrankInfo({ crankLengthMm }: { crankLengthMm: number | null }) {
   return (
     <Guide title="Und die Kurbellänge?">
@@ -110,6 +127,8 @@ export function Adjustments({ summary, findings, profile }: Props) {
   const hip = findings.find((f) => f.id === 'hip')
   const kneeOff = knee?.rating === 'low' || knee?.rating === 'high'
   const hipOff = hip?.rating === 'low' || hip?.rating === 'high' // only rated for road bikes
+  // Triathlon / time trial: back and shoulder angle are rated, adjusted via the arm pads.
+  const aeroOff = findings.filter((f) => (f.id === 'back' || f.id === 'shoulder') && (f.rating === 'low' || f.rating === 'high'))
   const saddle = saddleHeightChange(summary, profile.crankLengthMm)
   const bars = handlebarHeightChange(summary, profile.crankLengthMm)
 
@@ -127,7 +146,7 @@ export function Adjustments({ summary, findings, profile }: Props) {
     <section className="flex flex-col gap-4">
       <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Was du einstellen kannst</h2>
 
-      {!kneeOff && !hipOff && (
+      {!kneeOff && !hipOff && aeroOff.length === 0 && (
         <p className="rounded-[2rem] bg-sage p-6">
           Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.
         </p>
@@ -192,6 +211,27 @@ export function Adjustments({ summary, findings, profile }: Props) {
           )}
           <div className="mt-4">
             <HandlebarGuide />
+          </div>
+        </div>
+      )}
+
+      {aeroOff.length > 0 && (
+        <div className="rounded-[2rem] bg-white/80 p-6">
+          <p className="text-sm font-semibold text-ink-soft">{kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'}</p>
+          <h3 className="mt-1 font-display text-xl font-bold tracking-tight">Armauflagen anpassen</h3>
+          {kneeOff && (
+            <p className="mt-2">Stell zuerst die Sattelhöhe ein und miss dann neu – sie verändert auch Rücken- und Schulterwinkel.</p>
+          )}
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            {aeroOff.map((f) => (
+              <li key={f.id}>{f.text}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-ink-soft">
+            Orientierungswerte aus Fitter- und Trainer-Erfahrung. Ändere immer nur eine Sache und miss danach neu.
+          </p>
+          <div className="mt-4">
+            <PadGuide />
           </div>
         </div>
       )}

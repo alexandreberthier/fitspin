@@ -8,6 +8,7 @@ import { STATUS } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
 import type { BikeProfile } from '../settings'
 import { Adjustments } from './Adjustments'
+import { AeroSection } from './AeroSection'
 import { BikeProfileForm } from './BikeProfileForm'
 import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
@@ -164,9 +165,13 @@ export function Report({
       {findings.length > 0 && (
         <section className="flex flex-col gap-4">
           <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
-          {/* The knee (saddle height) is already shown in the verdict above. */}
-          <Findings findings={findings.filter((f) => f.id !== 'knee')} />
+          {/* The knee (saddle height) is shown in the verdict above, the back angle under Aero. */}
+          <Findings findings={findings.filter((f) => f.id !== 'knee' && f.id !== 'back')} />
         </section>
+      )}
+
+      {findings.length > 0 && (
+        <AeroSection summary={summary} back={findings.find((f) => f.id === 'back')} profile={profile} />
       )}
 
       <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">
