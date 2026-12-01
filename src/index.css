@@ -48,7 +48,7 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] whitespace-nowrap font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] disabled:opacity-50;
   }
   .btn-primary {
     @apply bg-brand text-on-brand hover:bg-brand-strong;

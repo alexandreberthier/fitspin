@@ -265,19 +265,23 @@ export function Report({
         </div>
       </details>
 
-      <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <button type="button" onClick={onRemeasure} className="btn btn-primary h-14 text-base">
+      <div className={`grid gap-3 print:hidden ${canSaveVideo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <button
+          type="button"
+          onClick={onRemeasure}
+          className={`btn btn-primary h-14 text-base ${canSaveVideo ? 'sm:col-span-3' : 'sm:col-span-2'}`}
+        >
           Eingestellt? Neu messen
         </button>
-        <button type="button" onClick={onReset} className="btn btn-secondary h-14 text-base">
+        <button type="button" onClick={onReset} className="btn btn-secondary h-12">
           Neue Analyse
         </button>
         {canSaveVideo && (
-          <a href={videoUrl} download={fileName} className="btn btn-secondary h-14 text-base">
+          <a href={videoUrl} download={fileName} className="btn btn-secondary h-12">
             Video speichern
           </a>
         )}
-        <button type="button" onClick={() => window.print()} className="btn btn-secondary h-14 text-base">
+        <button type="button" onClick={() => window.print()} className="btn btn-secondary h-12">
           Drucken / PDF
         </button>
       </div>
