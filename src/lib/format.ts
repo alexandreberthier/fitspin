@@ -36,10 +36,10 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-/** Rough remaining time: "noch ca. 40 s" (in steps of 10 s) or "noch ca. 3 Min.". */
+/** Rough remaining time: "ca. 40 s" (in steps of 10 s) or "ca. 3 Min.". */
 export function formatRemaining(seconds: number): string {
   const tens = Math.max(10, Math.ceil(seconds / 10) * 10)
-  return tens < 60 ? `noch ca. ${tens} s` : `noch ca. ${Math.ceil(seconds / 60)} Min.`
+  return tens < 60 ? `ca. ${tens} s` : `ca. ${Math.ceil(seconds / 60)} Min.`
 }
 
 export const formatDateTime = (iso: string) =>

@@ -189,19 +189,19 @@ export const LIVE = {
   pedallingTimeoutSeconds: 2,
 } as const
 
-export type ModelVariant = 'heavy' | 'full'
+/**
+ * Pose models, served locally from public/models/. No setting (decision 01.12.2026:
+ * the analysis should always be as accurate as possible):
+ * - analysis: "heavy", the most accurate model – used for EVERY evaluation of a video,
+ *   so all values in the report come from it.
+ * - preview: "full", smaller and faster – only for the live preview (alignment checks,
+ *   auto start, live values), which has to keep up with the camera even on phones.
+ */
+export const MODELS = {
+  analysis: '/models/pose_landmarker_heavy.task',
+  preview: '/models/pose_landmarker_full.task',
+} as const
 
-export const MODELS: Record<ModelVariant, { path: string; label: string; hint: string }> = {
-  heavy: {
-    path: '/models/pose_landmarker_heavy.task',
-    label: 'Genau (heavy)',
-    hint: 'Beste Genauigkeit, braucht mehr Rechenleistung.',
-  },
-  full: {
-    path: '/models/pose_landmarker_full.task',
-    label: 'Schnell (full)',
-    hint: 'Schneller, besonders am Handy. Etwas ungenauer.',
-  },
-}
+export type ModelUse = keyof typeof MODELS
 
 export const WASM_PATH = '/mediapipe/wasm'

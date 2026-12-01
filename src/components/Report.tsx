@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { MODELS, type ModelVariant } from '../config'
 import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
 import { formatRange, isScaleMismatch, measurementScale, saddleHeightChange, scaleMismatch } from '../lib/adjust'
 import { formatClock, formatDegrees } from '../lib/format'
@@ -26,7 +25,6 @@ interface Props {
   result: ProcessResult
   videoUrl: string
   fileName: string
-  model: ModelVariant
   /** Offer "Video speichern" (live recordings exist only in memory). */
   canSaveVideo?: boolean
   profile: BikeProfile
@@ -60,7 +58,6 @@ export function Report({
   result,
   videoUrl,
   fileName,
-  model,
   canSaveVideo,
   profile,
   onProfileChange,
@@ -126,7 +123,7 @@ export function Report({
     <article className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-x-10">
       <header className="lg:col-span-2">
         <p className="text-sm text-ink-soft">
-          {date} · {side === 'left' ? 'linke' : 'rechte'} Körperseite · Modell {MODELS[model].label}
+          {date} · {side === 'left' ? 'linke' : 'rechte'} Körperseite
         </p>
         <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
           {findings.length > 0 ? 'Dein Ergebnis' : 'Keine Auswertung möglich'}

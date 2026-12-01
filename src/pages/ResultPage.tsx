@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ANALYSIS, MODELS, type ModelVariant } from '../config'
+import { ANALYSIS } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck } from '../components/icons'
 import { Report } from '../components/Report'
@@ -31,7 +31,6 @@ type State =
 
 interface Props {
   session: VideoSession
-  model: ModelVariant
   profile: BikeProfile
   onProfileChange: (profile: BikeProfile) => void
   history: SavedMeasurement[]
@@ -41,7 +40,7 @@ interface Props {
 const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
 
 /** Steps 3 + 4: process the video, then show the report. */
-export function ResultPage({ session, model, profile, onProfileChange, history, onSave }: Props) {
+export function ResultPage({ session, profile, onProfileChange, history, onSave }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [partial, setPartial] = useState<{ window: TimeWindow; duration: number } | null>(null)
 
@@ -60,7 +59,6 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
         // MediaPipe is large; it is only loaded when a video is analysed.
         const { processVideo } = await import('../pose/processVideo')
         const result = await processVideo(session.url, {
-          model,
           signal: controller.signal,
           onWindow: (window, duration) => setPartial(window.end - window.start < duration ? { window, duration } : null),
           onStage: (stage) => stage === 'detecting' && setState({ kind: 'detecting', progress: 0, remainingSeconds: null }),
@@ -80,7 +78,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
           message:
             error instanceof UserFacingError
               ? error.message
-              : 'Die Auswertung ist fehlgeschlagen. Probiere es noch einmal oder wähle in den Einstellungen das Modell „Schnell (full)“.',
+              : 'Die Auswertung ist fehlgeschlagen. Probiere es noch einmal – am besten mit möglichst wenigen anderen offenen Tabs und Apps.',
         })
       } finally {
         releaseScreen()
@@ -91,7 +89,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
       controller.abort()
       releaseScreen()
     }
-  }, [session, model])
+  }, [session])
 
   if (state.kind === 'done') {
     return (
@@ -100,7 +98,6 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
           result={state.result}
           videoUrl={session.url}
           fileName={session.name}
-          model={model}
           canSaveVideo={session.source === 'live'}
           profile={profile}
           onProfileChange={onProfileChange}
@@ -172,8 +169,9 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
             <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
           <p className="mt-4 text-sm text-ink-soft">
-            Modell: {MODELS[model].label}
-            {remaining !== null ? ` · ${formatRemaining(remaining)}` : '. Je nach Gerät dauert das ein bis wenige Minuten.'}
+            {remaining !== null
+              ? `Restzeit: ${formatRemaining(remaining)}`
+              : 'Ausgewertet wird mit dem genauen Erkennungsmodell – je nach Gerät dauert das ein bis wenige Minuten.'}
           </p>
           {partial && (
             <p className="mt-2 text-sm text-ink-soft">

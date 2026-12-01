@@ -1,6 +1,6 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
-import { ANALYSIS, LIVE, PLAUSIBILITY, REFERENCE, type ModelVariant } from '../config'
+import { ANALYSIS, LIVE, PLAUSIBILITY, REFERENCE } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck, IconClose, IconInfo, IconRecord } from '../components/icons'
 import { PhoneQr, PhoneQrHelp } from '../components/PhoneHandoff'
@@ -37,7 +37,6 @@ type Phase = 'intro' | 'phone-waiting' | 'starting' | 'preview' | 'armed' | 'cou
 type Source = 'local' | 'phone'
 
 interface Props {
-  model: ModelVariant
   bikeType: BikeType | null
   onRecorded: (video: Blob, name: string) => void
 }
@@ -69,7 +68,7 @@ function saveCameraId(id: string | undefined) {
 }
 
 /** Step 2 (live): camera (own or phone) with skeleton and set-up checks, countdown, recording. */
-export function LivePage({ model, bikeType, onRecorded }: Props) {
+export function LivePage({ bikeType, onRecorded }: Props) {
   const support = cameraSupport()
   const desktop = !isMobileDevice()
   const phoneOption = desktop && signalingAvailable()
@@ -255,7 +254,8 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
 
     if (!landmarkerRef.current) {
       const { createPoseLandmarker } = await import('../pose/landmarker')
-      landmarkerRef.current = await createPoseLandmarker(model)
+      // Fast model for the live preview; the recording is analysed with the accurate one afterwards.
+      landmarkerRef.current = await createPoseLandmarker('preview')
       setDetectorReady(true)
     }
     startDetection()

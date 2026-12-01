@@ -1,10 +1,9 @@
-import { ANALYSIS, type ModelVariant } from '../config'
+import { ANALYSIS } from '../config'
 import { analysisWindow, type TimeWindow } from '../lib/videoWindow'
 import { createPoseLandmarker } from './landmarker'
 import type { PoseFrame } from './landmarks'
 
 export interface ProcessOptions {
-  model: ModelVariant
   fps?: number
   signal?: AbortSignal
   onProgress?: (fraction: number) => void
@@ -65,7 +64,7 @@ async function seek(video: HTMLVideoElement, time: number, signal?: AbortSignal)
  * they increase strictly, as MediaPipe's VIDEO mode requires.
  */
 export async function processVideo(src: string, options: ProcessOptions): Promise<ProcessResult> {
-  const { model, fps = ANALYSIS.sampleFps, signal, onProgress, onStage, onWindow } = options
+  const { fps = ANALYSIS.sampleFps, signal, onProgress, onStage, onWindow } = options
 
   const video = document.createElement('video')
   video.muted = true
@@ -74,7 +73,8 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
   video.src = src
 
   onStage?.('loading')
-  const landmarker = await createPoseLandmarker(model)
+  // Always the accurate model – the report is based on these frames.
+  const landmarker = await createPoseLandmarker('analysis')
   try {
     if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
       await waitForEvent(video, 'loadeddata', signal)

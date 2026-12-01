@@ -1,5 +1,5 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
-import { MODELS, WASM_PATH, type ModelVariant } from '../config'
+import { MODELS, WASM_PATH, type ModelUse } from '../config'
 import { UserFacingError } from './errors'
 
 async function assertModelAvailable(path: string): Promise<void> {
@@ -22,8 +22,8 @@ async function assertModelAvailable(path: string): Promise<void> {
  * Creates a PoseLandmarker in VIDEO mode. Tries the GPU first and falls back
  * to the CPU, because not every (mobile) browser supports WebGL2 delegates.
  */
-export async function createPoseLandmarker(variant: ModelVariant): Promise<PoseLandmarker> {
-  const modelAssetPath = MODELS[variant].path
+export async function createPoseLandmarker(use: ModelUse): Promise<PoseLandmarker> {
+  const modelAssetPath = MODELS[use]
   await assertModelAvailable(modelAssetPath)
   const vision = await FilesetResolver.forVisionTasks(WASM_PATH)
 

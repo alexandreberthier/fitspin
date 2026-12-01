@@ -1,21 +1,17 @@
-import type { ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconArrowRight, IconRecord, IconUpload } from '../components/icons'
-import { ModelSelect } from '../components/ModelSelect'
 import { PhoneHandoff } from '../components/PhoneHandoff'
 import { href } from '../router'
 import { isMobileDevice, type BikeProfile } from '../settings'
 import { BikeProfileForm } from '../components/BikeProfileForm'
 
 interface Props {
-  model: ModelVariant
-  onModelChange: (model: ModelVariant) => void
   profile: BikeProfile
   onProfileChange: (profile: BikeProfile) => void
 }
 
 /** Step 1: choose between live camera and video upload. */
-export function StartPage({ model, onModelChange, profile, onProfileChange }: Props) {
+export function StartPage({ profile, onProfileChange }: Props) {
   return (
     <FlowLayout step={0} back={{ route: 'home', label: 'Startseite' }}>
       <div>
@@ -76,20 +72,6 @@ export function StartPage({ model, onModelChange, profile, onProfileChange }: Pr
 
         {!isMobileDevice() && <PhoneHandoff />}
       </div>
-
-      <details className="group rounded-[1.5rem] bg-white/60 p-5">
-        <summary className="cursor-pointer list-none font-semibold marker:hidden">
-          <span className="flex items-center justify-between">
-            Einstellungen
-            <span className="text-ink-soft transition group-open:rotate-45" aria-hidden="true">
-              +
-            </span>
-          </span>
-        </summary>
-        <div className="mt-4">
-          <ModelSelect value={model} onChange={onModelChange} />
-        </div>
-      </details>
     </FlowLayout>
   )
 }

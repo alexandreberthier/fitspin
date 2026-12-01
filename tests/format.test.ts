@@ -20,10 +20,10 @@ describe('format', () => {
   })
 
   it('rounds the remaining time up to 10 s or whole minutes', () => {
-    expect(formatRemaining(3)).toBe('noch ca. 10 s')
-    expect(formatRemaining(41)).toBe('noch ca. 50 s')
-    expect(formatRemaining(55)).toBe('noch ca. 1 Min.')
-    expect(formatRemaining(61)).toBe('noch ca. 2 Min.')
-    expect(formatRemaining(180)).toBe('noch ca. 3 Min.')
+    expect(formatRemaining(3)).toBe('ca. 10 s')
+    expect(formatRemaining(41)).toBe('ca. 50 s')
+    expect(formatRemaining(55)).toBe('ca. 1 Min.')
+    expect(formatRemaining(61)).toBe('ca. 2 Min.')
+    expect(formatRemaining(180)).toBe('ca. 3 Min.')
   })
 })

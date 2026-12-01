@@ -13,8 +13,10 @@ Die App muss am Desktop und am Handy funktionieren.
 - Node.js (LTS) + npm
 - Vite + React + TypeScript
 - `@mediapipe/tasks-vision` – `PoseLandmarker` im Modus `VIDEO` (für Dateien) bzw. Live-Kamera später
-- Modell: `pose_landmarker_heavy.task`, liegt in `public/models/` und wird lokal ausgeliefert
-  (Fallback auf `full`, wenn heavy am Handy zu langsam ist – als Einstellung anbieten)
+- Modell: `pose_landmarker_heavy.task`, liegt in `public/models/` und wird lokal ausgeliefert.
+  Die Auswertung nutzt **immer** heavy (Entscheidung 01.12.2026: immer genau, keine Modell-Einstellung).
+  `pose_landmarker_full.task` nur für die Live-Vorschau (Ausrichtungs-Check, Auto-Start), die in Echtzeit
+  mitlaufen muss – die Werte im Bericht stammen immer aus heavy.
 - WASM-Dateien von MediaPipe ebenfalls lokal aus `public/` laden, nicht von einem fremden CDN
 - `recharts` für Diagramme
 - Styling: Tailwind CSS
@@ -115,4 +117,8 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   MTB (Rücken 50–65°, Hüfte 66–76°, Schulter 60–70°; Scoz et al. 2021), Trekking (Schulter 70–90°; ADAC),
   Gravel nur Info. Widersprechen sich Hüfte und Rücken, gibt es keine Lenker-Richtung.
 - Alle Richtwerte haben Literaturquellen (config.ts, SOURCES) und der Bericht zeigt sie an. Radtyp „Anderes“ entfernt.
+- Optimierungsrunde: Barrierefreiheit (axe-core, WCAG AA) auf allen Seiten ohne Befund, keine seitlichen
+  Überstände bei 360 px; Videos > 60 s werden nur in der Mitte (60 s) ausgewertet; Restzeit-Anzeige;
+  Bildschirm bleibt während der Auswertung an.
+- Ablauf-Seiten so breit wie die Startseite; am PC Spalten (Bericht mit mitlaufendem Video rechts).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

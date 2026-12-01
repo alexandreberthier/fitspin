@@ -6,7 +6,7 @@ import { ResultPage, type VideoSession } from './pages/ResultPage'
 import { StartPage } from './pages/StartPage'
 import { UploadPage } from './pages/UploadPage'
 import { navigate, useRoute } from './router'
-import { useBikeProfile, useMeasurementHistory, useModelSetting } from './settings'
+import { useBikeProfile, useMeasurementHistory } from './settings'
 import { HistoryPage } from './pages/HistoryPage'
 
 /** Id for one analysis; randomUUID needs a secure context, which the app always has. */
@@ -14,7 +14,6 @@ const newId = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toSt
 
 function App() {
   const route = useRoute()
-  const [model, setModel] = useModelSetting()
   const [profile, setProfile] = useBikeProfile()
   const { history, save, remove, clear } = useMeasurementHistory()
   const [session, setSession] = useState<VideoSession | null>(null)
@@ -39,11 +38,10 @@ function App() {
 
   switch (route) {
     case 'start':
-      return <StartPage model={model} onModelChange={setModel} profile={profile} onProfileChange={setProfile} />
+      return <StartPage profile={profile} onProfileChange={setProfile} />
     case 'live':
       return (
         <LivePage
-          model={model}
           bikeType={profile.bikeType}
           onRecorded={(blob, name) => analyse({ id: newId(), url: URL.createObjectURL(blob), name, source: 'live', blob })}
         />
@@ -58,7 +56,6 @@ function App() {
       return session ? (
         <ResultPage
           session={session}
-          model={model}
           profile={profile}
           onProfileChange={setProfile}
           history={history}
