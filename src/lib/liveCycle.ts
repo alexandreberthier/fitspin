@@ -19,6 +19,10 @@ export interface LiveValues {
   back: number | null
   /** Number of bottom dead centres seen so far. */
   revolutions: number
+  /** Cadence from the last revolutions (rpm), null until two BDCs were seen. */
+  cadenceRpm: number | null
+  /** Time (s) of the last bottom dead centre, null if none yet. */
+  lastBdcTime: number | null
 }
 
 /** How many recent revolutions the live values are averaged over. */
@@ -38,6 +42,7 @@ export class LiveRevolutionTracker {
   private kneeValues: number[] = []
   private hipValues: number[] = []
   private bdcCount = 0
+  private bdcTimes: number[] = []
 
   reset(): void {
     this.samples = []
@@ -46,6 +51,7 @@ export class LiveRevolutionTracker {
     this.kneeValues = []
     this.hipValues = []
     this.bdcCount = 0
+    this.bdcTimes = []
   }
 
   /** `hysteresisPx`: minimum ankle travel that confirms a dead centre (e.g. 0.3 × shank length). */
@@ -90,10 +96,19 @@ export class LiveRevolutionTracker {
   private confirm(kind: 'bdc' | 'tdc', at: LiveSample): void {
     if (kind === 'bdc') {
       this.bdcCount++
+      this.bdcTimes = [...this.bdcTimes, at.time].slice(-(RECENT + 1))
       if (at.knee !== null) this.kneeValues = [...this.kneeValues, at.knee].slice(-RECENT)
     } else {
       if (at.hip !== null) this.hipValues = [...this.hipValues, at.hip].slice(-RECENT)
     }
+  }
+
+  /** Cadence from the median duration of the last revolutions. */
+  private cadence(): number | null {
+    const durations = this.bdcTimes.slice(1).map((t, i) => t - this.bdcTimes[i])
+    if (!durations.length) return null
+    const d = median(durations)
+    return d > 0 ? 60 / d : null
   }
 
   values(): LiveValues {
@@ -103,6 +118,8 @@ export class LiveRevolutionTracker {
       hipAtTdc: this.hipValues.length ? median(this.hipValues) : null,
       back: backs.length ? median(backs) : null,
       revolutions: this.bdcCount,
+      cadenceRpm: this.cadence(),
+      lastBdcTime: this.bdcTimes.length ? this.bdcTimes[this.bdcTimes.length - 1] : null,
     }
   }
 }

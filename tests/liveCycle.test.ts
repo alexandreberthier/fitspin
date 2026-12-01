@@ -37,6 +37,9 @@ describe('LiveRevolutionTracker', () => {
     expect(v.kneeAtBdc!).toBeCloseTo(38, 0)
     expect(v.hipAtTdc!).toBeCloseTo(58, 0)
     expect(v.back).toBe(42)
+    // revolution times are rounded to whole frames at 30 fps (85 rpm -> 21 frames = 85.7 rpm)
+    expect(Math.abs(v.cadenceRpm! - 85)).toBeLessThan(1.5)
+    expect(v.lastBdcTime!).toBeGreaterThan(5)
   })
 
   it('stays stable with noisy detections', () => {
@@ -50,7 +53,14 @@ describe('LiveRevolutionTracker', () => {
 
   it('reports nothing before the first revolution and after a reset', () => {
     const tracker = new LiveRevolutionTracker()
-    expect(tracker.values()).toEqual({ kneeAtBdc: null, hipAtTdc: null, back: null, revolutions: 0 })
+    expect(tracker.values()).toEqual({
+      kneeAtBdc: null,
+      hipAtTdc: null,
+      back: null,
+      revolutions: 0,
+      cadenceRpm: null,
+      lastBdcTime: null,
+    })
     feed(tracker, 3)
     tracker.reset()
     expect(tracker.values().revolutions).toBe(0)

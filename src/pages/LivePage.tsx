@@ -10,6 +10,7 @@ import { formatDegrees } from '../lib/format'
 import { backAngle, hipAngle, kneeFlexion } from '../lib/geometry'
 import { isLevel, type Level } from '../lib/level'
 import { LiveRevolutionTracker, type LiveValues } from '../lib/liveCycle'
+import { evaluateReadiness, ReadyHold, type Readiness } from '../lib/autoStart'
 import { STATUS } from '../lib/status'
 import { beep, createAudio } from '../lib/sound'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
@@ -31,7 +32,7 @@ import { UserFacingError } from '../pose/errors'
 import { href } from '../router'
 import { isMobileDevice, type BikeType } from '../settings'
 
-type Phase = 'intro' | 'phone-waiting' | 'starting' | 'preview' | 'countdown' | 'recording' | 'saving'
+type Phase = 'intro' | 'phone-waiting' | 'starting' | 'preview' | 'armed' | 'countdown' | 'recording' | 'saving'
 type Source = 'local' | 'phone'
 
 interface Props {
@@ -110,6 +111,18 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
   const recordingActiveRef = useRef(false)
   const recordStatsRef = useRef({ frames: 0, person: 0 })
   const trackerRef = useRef<LiveRevolutionTracker | null>(null)
+  /** Auto start: armed flag, revolution count when armed, hold timer, latest level. */
+  const armedRef = useRef(false)
+  const armRevolutionsRef = useRef(0)
+  const holdRef = useRef(new ReadyHold())
+  const levelRef = useRef<Level | null>(null)
+  const autoReadyRef = useRef<() => void>(() => {})
+  const [readiness, setReadiness] = useState<Readiness | null>(null)
+  const [holdProgress, setHoldProgress] = useState(0)
+  const [autoMode, setAutoMode] = useState(false)
+  useEffect(() => {
+    levelRef.current = level
+  }, [level])
 
   // Release camera, phone link, detector and timers when leaving the page.
   useEffect(
@@ -189,7 +202,26 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
         if (now - lastUiUpdateRef.current > 200) {
           lastUiUpdateRef.current = now
           setChecks(stableChecks(historyRef.current))
-          setLiveValues(tracker.values())
+          const values = tracker.values()
+          setLiveValues(values)
+          if (armedRef.current) {
+            const nowS = timestamp / 1000
+            const currentLevel = levelRef.current
+            const r = evaluateReadiness({
+              checks: stableChecks(historyRef.current),
+              levelOk: currentLevel ? isLevel(currentLevel, LIVE.levelToleranceDeg) : null,
+              revolutionsSinceArm: values.revolutions - armRevolutionsRef.current,
+              cadenceRpm: values.cadenceRpm,
+              secondsSinceLastBdc: values.lastBdcTime !== null ? nowS - values.lastBdcTime : null,
+            })
+            const fire = holdRef.current.update(r.ready, nowS)
+            setReadiness(r)
+            setHoldProgress(holdRef.current.progress(nowS))
+            if (fire) {
+              armedRef.current = false
+              autoReadyRef.current()
+            }
+          }
         }
       }
       schedule()
@@ -373,14 +405,15 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
     }, 1000)
   }
 
-  const startCountdown = () => {
+  const startCountdown = (seconds: number = LIVE.countdownSeconds) => {
     setError(null)
     setRejected(null)
     // Audio must be created in the click handler (browser autoplay rules).
     audioRef.current ??= createAudio()
     void audioRef.current?.resume()
     setPhase('countdown')
-    let left = LIVE.countdownSeconds
+    let left = seconds
+    if (left <= 3) beep(audioRef.current, 660)
     setSecondsLeft(left)
     timerRef.current = window.setInterval(() => {
       left -= 1
@@ -394,7 +427,29 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
     }, 1000)
   }
 
+  /** Auto start: wait until the rider is ready, then a short countdown starts the recording. */
+  const startAuto = () => {
+    setError(null)
+    setRejected(null)
+    // Audio must be created in this click handler (browser autoplay rules).
+    audioRef.current ??= createAudio()
+    void audioRef.current?.resume()
+    beep(audioRef.current, 880, 0.12)
+    armRevolutionsRef.current = trackerRef.current?.values().revolutions ?? 0
+    holdRef.current.reset()
+    setReadiness(null)
+    setHoldProgress(0)
+    setAutoMode(true)
+    armedRef.current = true
+    setPhase('armed')
+  }
+
+  useEffect(() => {
+    autoReadyRef.current = () => startCountdown(LIVE.autoCountdownSeconds)
+  })
+
   const cancelRecording = () => {
+    armedRef.current = false
     window.clearInterval(timerRef.current)
     const recording = recordingRef.current
     recordingRef.current = null
@@ -523,7 +578,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/45 text-cream">
                 <span className="font-display text-8xl font-bold tabular-nums sm:text-9xl">{secondsLeft}</span>
                 <span className="mt-2 px-6 text-center text-lg font-semibold">
-                  Aufs Rad und locker treten – gleich geht’s los.
+                  {autoMode ? 'Weiter treten – gleich geht’s los.' : 'Aufs Rad und locker treten – gleich geht’s los.'}
                 </span>
               </div>
             )}
@@ -549,8 +604,10 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
               </div>
             )}
 
+            {phase === 'armed' && <ArmedOverlay readiness={readiness} holdProgress={holdProgress} />}
+
             {/* Live values per revolution (preview only – exact values come from the analysis) */}
-            {(phase === 'preview' || phase === 'recording') && liveValues && liveValues.revolutions > 0 && (
+            {(phase === 'preview' || phase === 'armed' || phase === 'recording') && liveValues && liveValues.revolutions > 0 && (
               <LiveValuesBar values={liveValues} bikeType={bikeType} />
             )}
 
@@ -597,7 +654,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
                 Eine Auswertung würde vermutlich kein Ergebnis liefern. Prüfe die Ausrichtung und nimm noch einmal auf.
               </p>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={startCountdown} className="btn btn-dark h-12">
+                <button type="button" onClick={startAuto} className="btn btn-dark h-12">
                   Nochmal aufnehmen
                 </button>
                 <button type="button" onClick={analyseAnyway} className="btn btn-secondary h-12">
@@ -658,12 +715,23 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
               <>
                 <button
                   type="button"
-                  onClick={startCountdown}
+                  onClick={startAuto}
                   disabled={!detectorReady}
                   className="btn btn-primary h-14 text-base sm:flex-1"
                 >
-                  <span className="h-3 w-3 rounded-full bg-ink" aria-hidden="true" />
-                  {allChecksOk ? 'Aufnahme starten' : 'Trotzdem aufnehmen'}
+                  <span className="h-3 w-3 rounded-full bg-current" aria-hidden="true" />
+                  Starten, sobald ich bereit bin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoMode(false)
+                    startCountdown()
+                  }}
+                  disabled={!detectorReady}
+                  className="btn btn-secondary h-14"
+                >
+                  {allChecksOk ? 'Sofort aufnehmen' : 'Trotzdem sofort aufnehmen'}
                 </button>
                 <button type="button" onClick={turnOff} className="btn btn-secondary h-14">
                   <IconClose className="h-5 w-5" />
@@ -671,7 +739,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
                 </button>
               </>
             )}
-            {(phase === 'countdown' || phase === 'recording') && (
+            {(phase === 'armed' || phase === 'countdown' || phase === 'recording') && (
               <button type="button" onClick={cancelRecording} className="btn btn-secondary h-14 sm:flex-1">
                 <IconClose className="h-5 w-5" />
                 Abbrechen
@@ -680,8 +748,9 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
           </div>
           {phase === 'preview' && (
             <p className="-mt-2 text-sm text-ink-soft">
-              Nach dem Start hast du {LIVE.countdownSeconds} Sekunden Zeit, aufs Rad zu steigen. Dann wird{' '}
-              {LIVE.recordSeconds} Sekunden aufgenommen – Pieptöne zeigen Start und Ende an.
+              Nach dem Klick steigst du in Ruhe aufs Rad. Die Aufnahme ({LIVE.recordSeconds} s) startet automatisch,
+              sobald du gut im Bild bist und gleichmäßig trittst – Pieptöne zeigen Start und Ende an. „Sofort aufnehmen“
+              startet stattdessen nach {LIVE.countdownSeconds} Sekunden Countdown.
             </p>
           )}
         </>
@@ -809,6 +878,35 @@ function LiveValuesBar({ values, bikeType }: { values: LiveValues; bikeType: Bik
           {rating && <span className="ml-1" aria-label={STATUS[rating].label}>{STATUS[rating].icon}</span>}
         </span>
       ))}
+    </div>
+  )
+}
+
+const READINESS_TEXT: Record<'person' | 'body' | 'side' | 'level' | 'pedal', { title: string; hint: string }> = {
+  person: { title: 'Steig aufs Rad', hint: 'Sobald du im Bild bist, geht es weiter.' },
+  body: { title: 'Noch nicht ganz im Bild', hint: 'Kopf, Hände und Füße müssen zu sehen sein.' },
+  side: { title: 'Kamera nicht seitlich', hint: 'Kamera genau seitlich zum Rad ausrichten.' },
+  level: { title: 'Kamera nicht gerade', hint: 'Handy senkrecht und gerade ausrichten.' },
+  pedal: { title: 'Locker lostreten', hint: 'Gleichmäßig in deinem normalen Tempo.' },
+}
+
+/** Large status that can be read from the bike while waiting for the auto start. */
+function ArmedOverlay({ readiness, holdProgress }: { readiness: Readiness | null; holdProgress: number }) {
+  const ready = readiness?.ready === true
+  const text = readiness && !readiness.ready ? READINESS_TEXT[readiness.reason] : null
+  const progress = ready ? holdProgress : readiness && !readiness.ready && readiness.reason === 'pedal' ? readiness.pedalProgress : 0
+  return (
+    <div className="absolute inset-x-3 top-3 rounded-[1.5rem] bg-ink/80 p-4 text-cream sm:inset-x-6 sm:top-6 sm:p-6" role="status" aria-live="polite">
+      <p className="text-xs font-semibold tracking-wide uppercase opacity-80">Automatischer Start</p>
+      <p className="mt-1 font-display text-3xl leading-tight font-bold sm:text-5xl">
+        {ready ? 'Alles passt – weiter treten' : (text?.title ?? 'Bereit machen …')}
+      </p>
+      <p className="mt-1 text-sm sm:text-lg">
+        {ready ? 'Die Aufnahme startet gleich.' : (text?.hint ?? 'Die Aufnahme startet automatisch.')}
+      </p>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-cream/25">
+        <div className="h-full rounded-full bg-sun transition-[width] duration-200" style={{ width: `${progress * 100}%` }} />
+      </div>
     </div>
   )
 }

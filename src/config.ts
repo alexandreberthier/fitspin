@@ -122,6 +122,14 @@ export const LIVE = {
   levelToleranceDeg: 3,
   /** Maximum bitrate for the live phone → desktop video (local network). */
   phoneStreamBitrate: 8_000_000,
+  /** Auto start: number of consecutive revolutions the rider must pedal first … */
+  autoStartRevolutions: 3,
+  /** … and how long all checks must pass without interruption (s) … */
+  autoStartHoldSeconds: 3,
+  /** … before a short 3-2-1 countdown starts the recording. */
+  autoCountdownSeconds: 3,
+  /** Pedalling counts as "still going" if the last revolution is at most this old (s). */
+  pedallingTimeoutSeconds: 2,
 } as const
 
 export type ModelVariant = 'heavy' | 'full'
