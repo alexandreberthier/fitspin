@@ -1,32 +1,57 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque";
 
-/* Design tokens – "clean & minimal": lots of white space, near-black text,
-   one restrained accent colour. Change the accent here to restyle the app. */
+/* Design tokens – warm, modern, inviting.
+   Fonts are served locally from node_modules (no Google Fonts CDN).
+   Contrast note: coral is used as a background with INK text (≈6.6:1) or for
+   large graphics – never as small text on cream. */
 @theme {
-  --color-accent: #2563eb;
-  --color-accent-soft: #eff4ff;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
+
+  --color-cream: #fbf6ef;
+  --color-ink: #1e1b18;
+  --color-ink-soft: #5b524a;
+  --color-line: #eadfd3;
+  --color-coral: #ff7a45;
+  --color-coral-dark: #e8622f;
+  --color-peach: #ffe3d3;
+  --color-butter: #fbe7b5;
+  --color-sage: #dce8d5;
+  --color-forest: #1f4636;
+
+  /* Accent used by graphics such as the skeleton overlay and illustrations. */
+  --color-accent: var(--color-coral);
 }
 
 body {
-  background-color: white;
-  color: var(--color-neutral-900);
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
 }
 
 @layer components {
   .btn {
-    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50;
+    @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-neutral-950 text-white hover:bg-neutral-800;
+    @apply bg-coral text-ink hover:bg-coral-dark;
+  }
+  .btn-dark {
+    @apply bg-ink text-cream hover:bg-ink/85;
   }
   .btn-secondary {
-    @apply border border-neutral-300 bg-white text-neutral-900 hover:border-neutral-950;
+    @apply border border-ink/15 bg-white/60 text-ink hover:border-ink/40 hover:bg-white;
   }
 }
 
 @media print {
+  body {
+    background-color: white;
+  }
   figure,
   li {
     break-inside: avoid;
