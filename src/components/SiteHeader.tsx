@@ -15,7 +15,7 @@ export function SiteHeader({ showCta = true }: Props) {
           Bike-Fitting
         </a>
         {showCta && (
-          <a href={href('analyse')} className="btn btn-primary h-10 px-5 text-sm">
+          <a href={href('start')} className="btn btn-primary h-10 px-5 text-sm">
             Analyse starten
           </a>
         )}

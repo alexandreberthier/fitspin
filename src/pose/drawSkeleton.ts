@@ -2,7 +2,7 @@ import { ANALYSIS } from '../config'
 import { BONES, JOINTS, LANDMARK_INDEX, type Landmark, type Side } from './landmarks'
 
 const COLORS = {
-  active: '#22d3ee', // analysed side
+  active: '#ff7a45', // analysed side (coral, see index.css)
   passive: 'rgba(255,255,255,0.35)', // other side
   lowVisibility: 'rgba(148,163,184,0.6)',
 }

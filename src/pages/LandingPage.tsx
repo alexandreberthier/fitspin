@@ -101,7 +101,7 @@ export function LandingPage() {
               und Haltung passen. Kostenlos und ohne Anmeldung.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <a href={href('analyse')} className="btn btn-primary h-14 px-8 text-base">
+              <a href={href('start')} className="btn btn-primary h-14 px-8 text-base">
                 Jetzt analysieren
                 <IconArrowRight className="h-5 w-5" strokeWidth={2} />
               </a>
@@ -229,7 +229,7 @@ export function LandingPage() {
             <h2 className="max-w-xl font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
               Rad auf die Rolle, los geht’s.
             </h2>
-            <a href={href('analyse')} className="btn btn-dark h-14 shrink-0 px-8 text-base">
+            <a href={href('start')} className="btn btn-dark h-14 shrink-0 px-8 text-base">
               Analyse starten
               <IconArrowRight className="h-5 w-5" strokeWidth={2} />
             </a>

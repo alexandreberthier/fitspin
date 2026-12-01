@@ -52,6 +52,27 @@ export const ANALYSIS = {
   minHalfCycleFrames: 4,
 } as const
 
+/** Live camera mode. ALL values here are TECHNICAL parameters for usability,
+ *  not fitting reference values. */
+export const LIVE = {
+  /** Countdown before recording starts, so the rider can get on the bike. */
+  countdownSeconds: 10,
+  /** Length of the recording. At ~80–90 rpm this gives well over 5 revolutions. */
+  recordSeconds: 20,
+  /** Body points must keep this margin (fraction of the image) from the image border. */
+  frameMargin: 0.02,
+  /** Side-view check: distance between left and right shoulder (and hip) relative
+   *  to the torso length. Technical estimate: close to 0 in a true side view,
+   *  roughly 0.7–1 when filmed from the front. */
+  maxLeftRightRatio: 0.35,
+  /** Live checks are evaluated over this many recent frames … */
+  checkWindow: 20,
+  /** … and count as passed if at least this share of them passes (avoids flicker). */
+  checkPassShare: 0.7,
+  /** Recording bitrate; high enough for clean frames when seeking during analysis. */
+  videoBitsPerSecond: 5_000_000,
+} as const
+
 export type ModelVariant = 'heavy' | 'full'
 
 export const MODELS: Record<ModelVariant, { path: string; label: string; hint: string }> = {

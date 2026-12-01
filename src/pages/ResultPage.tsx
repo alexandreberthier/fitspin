@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react'
+import { MODELS, type ModelVariant } from '../config'
+import { FlowLayout } from '../components/FlowLayout'
+import { IconCheck } from '../components/icons'
+import { Report } from '../components/Report'
+import { UserFacingError } from '../pose/errors'
+import type { ProcessResult } from '../pose/processVideo'
+import { href, navigate } from '../router'
+
+export interface VideoSession {
+  url: string
+  name: string
+  source: 'live' | 'upload'
+  /** The recorded file (live mode), so it can be saved afterwards. */
+  blob?: Blob
+}
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'detecting'; progress: number }
+  | { kind: 'done'; result: ProcessResult }
+  | { kind: 'error'; message: string }
+
+interface Props {
+  session: VideoSession
+  model: ModelVariant
+}
+
+const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
+
+/** Steps 3 + 4: process the video, then show the report. */
+export function ResultPage({ session, model }: Props) {
+  const [state, setState] = useState<State>({ kind: 'loading' })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const run = async () => {
+      setState({ kind: 'loading' })
+      try {
+        // MediaPipe is large; it is only loaded when a video is analysed.
+        const { processVideo } = await import('../pose/processVideo')
+        const result = await processVideo(session.url, {
+          model,
+          signal: controller.signal,
+          onStage: (stage) => stage === 'detecting' && setState({ kind: 'detecting', progress: 0 }),
+          onProgress: (progress) => setState({ kind: 'detecting', progress }),
+        })
+        setState({ kind: 'done', result })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        console.error(error)
+        setState({
+          kind: 'error',
+          message:
+            error instanceof UserFacingError
+              ? error.message
+              : 'Die Auswertung ist fehlgeschlagen. Probiere es noch einmal oder wähle in den Einstellungen das Modell „Schnell (full)“.',
+        })
+      }
+    }
+    void run()
+    return () => controller.abort()
+  }, [session, model])
+
+  if (state.kind === 'done') {
+    return (
+      <FlowLayout step={3}>
+        <Report
+          result={state.result}
+          videoUrl={session.url}
+          fileName={session.name}
+          model={model}
+          onReset={() => navigate('start')}
+        />
+      </FlowLayout>
+    )
+  }
+
+  const stageIndex = state.kind === 'loading' ? 0 : state.kind === 'detecting' ? 1 : -1
+  const progress = state.kind === 'detecting' ? state.progress : 0
+
+  return (
+    <FlowLayout step={2}>
+      <div>
+        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          {state.kind === 'error' ? 'Das hat nicht geklappt' : 'Einen Moment …'}
+        </h1>
+        <p className="mt-3 text-lg text-ink-soft">
+          {state.kind === 'error'
+            ? state.message
+            : 'Dein Video wird jetzt Bild für Bild ausgewertet – direkt auf deinem Gerät. Lass die Seite dabei geöffnet.'}
+        </p>
+      </div>
+
+      {state.kind === 'error' ? (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <a href={href('start')} className="btn btn-primary h-14 text-base">
+            Neu starten
+          </a>
+        </div>
+      ) : (
+        <div className="rounded-[2rem] bg-white/70 p-6" aria-live="polite">
+          <ol className="flex flex-col gap-4">
+            {STAGES.map((label, i) => {
+              const done = i < stageIndex
+              const active = i === stageIndex
+              return (
+                <li key={label} className="flex items-center gap-3">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                      done ? 'bg-forest text-cream' : active ? 'bg-coral text-ink' : 'bg-line text-ink-soft'
+                    }`}
+                  >
+                    {done ? <IconCheck className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
+                  </span>
+                  <span className={active ? 'font-semibold' : done ? '' : 'text-ink-soft'}>{label}</span>
+                  {active && i === 1 && (
+                    <span className="ml-auto font-display font-bold tabular-nums">{Math.round(progress * 100)} %</span>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+          <div
+            className="mt-6 h-2.5 overflow-hidden rounded-full bg-line"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+          >
+            <div className="h-full rounded-full bg-coral transition-[width]" style={{ width: `${progress * 100}%` }} />
+          </div>
+          <p className="mt-4 text-sm text-ink-soft">
+            Modell: {MODELS[model].label}. Je nach Gerät dauert das ein bis wenige Minuten.
+          </p>
+          <a href={href('start')} className="btn btn-secondary mt-5 h-11">
+            Abbrechen
+          </a>
+        </div>
+      )}
+    </FlowLayout>
+  )
+}

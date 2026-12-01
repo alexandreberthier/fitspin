@@ -9,26 +9,27 @@ interface Props {
 export function ModelSelect({ value, onChange, disabled }: Props) {
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-1 text-sm font-medium text-slate-700">Erkennungsmodell</legend>
-      <div className="grid grid-cols-2 gap-2">
+      <legend className="mb-2 text-sm font-semibold">Erkennungsmodell</legend>
+      <div className="grid gap-2 sm:grid-cols-2">
         {(Object.keys(MODELS) as ModelVariant[]).map((variant) => (
           <label
             key={variant}
-            className={`flex cursor-pointer flex-col rounded-lg border p-3 text-sm ${
-              value === variant ? 'border-cyan-600 bg-cyan-50' : 'border-slate-200 bg-white'
+            className={`flex cursor-pointer gap-3 rounded-2xl border-2 p-4 text-sm transition ${
+              value === variant ? 'border-ink bg-white' : 'border-transparent bg-white/60 hover:bg-white'
             }`}
           >
-            <span className="flex items-center gap-2 font-medium">
-              <input
-                type="radio"
-                name="model"
-                value={variant}
-                checked={value === variant}
-                onChange={() => onChange(variant)}
-              />
-              {MODELS[variant].label}
+            <input
+              type="radio"
+              name="model"
+              value={variant}
+              checked={value === variant}
+              onChange={() => onChange(variant)}
+              className="mt-0.5 accent-ink"
+            />
+            <span>
+              <span className="block font-semibold">{MODELS[variant].label}</span>
+              <span className="mt-0.5 block text-ink-soft">{MODELS[variant].hint}</span>
             </span>
-            <span className="mt-1 text-xs text-slate-500">{MODELS[variant].hint}</span>
           </label>
         ))}
       </div>

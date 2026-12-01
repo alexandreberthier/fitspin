@@ -1,17 +1,30 @@
-// Minimal hash-based navigation ("#/analyse"), so the browser's back button
-// works and pages can be linked (e.g. from a QR code) without a server.
+// Minimal hash-based navigation ("#/analyse/live"), so the browser's back
+// button works and pages can be linked (e.g. from a QR code) without a server.
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'analyse'
+export type Route = 'home' | 'start' | 'live' | 'video' | 'result'
+
+const PATHS: Record<Route, string> = {
+  home: '/',
+  start: '/analyse',
+  live: '/analyse/live',
+  video: '/analyse/video',
+  result: '/analyse/ergebnis',
+}
 
 function parse(hash: string): Route {
-  const path = hash.replace(/^#/, '')
-  if (path.startsWith('/analyse')) return 'analyse'
-  return 'home'
+  const path = hash.replace(/^#/, '').replace(/\/+$/, '') || '/'
+  const match = (Object.keys(PATHS) as Route[]).find((route) => PATHS[route] === path)
+  return match ?? 'home'
 }
 
 export function href(route: Route): string {
-  return route === 'home' ? '#/' : `#/${route}`
+  return `#${PATHS[route]}`
+}
+
+export function navigate(route: Route, options: { replace?: boolean } = {}): void {
+  if (options.replace) window.location.replace(href(route))
+  else window.location.hash = PATHS[route]
 }
 
 /** Current route; scrolls to the top whenever the route changes. */

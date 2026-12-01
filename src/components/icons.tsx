@@ -64,6 +64,34 @@ export function IconResult(props: IconProps) {
   )
 }
 
+/** Arrow out of a tray. */
+export function IconUpload(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 15.5v-12M7 8l5-5 5 5" />
+      <path d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+    </Icon>
+  )
+}
+
+/** Two arrows in a circle (switch camera). */
+export function IconSwitch(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 10a8 8 0 0 1 14.3-4.3L20 7.5M20 3.5v4h-4" />
+      <path d="M20 14a8 8 0 0 1-14.3 4.3L4 16.5M4 20.5v-4h4" />
+    </Icon>
+  )
+}
+
+export function IconClose(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 6 12 12M18 6 6 18" />
+    </Icon>
+  )
+}
+
 export function IconLock(props: IconProps) {
   return (
     <Icon {...props}>

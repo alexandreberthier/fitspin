@@ -7,6 +7,8 @@ export interface ProcessOptions {
   fps?: number
   signal?: AbortSignal
   onProgress?: (fraction: number) => void
+  /** Called when processing enters a new stage (for user feedback). */
+  onStage?: (stage: 'loading' | 'detecting') => void
 }
 
 export interface ProcessResult {
@@ -56,7 +58,7 @@ async function seek(video: HTMLVideoElement, time: number, signal?: AbortSignal)
  * they increase strictly, as MediaPipe's VIDEO mode requires.
  */
 export async function processVideo(src: string, options: ProcessOptions): Promise<ProcessResult> {
-  const { model, fps = ANALYSIS.sampleFps, signal, onProgress } = options
+  const { model, fps = ANALYSIS.sampleFps, signal, onProgress, onStage } = options
 
   const video = document.createElement('video')
   video.muted = true
@@ -64,6 +66,7 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
   video.preload = 'auto'
   video.src = src
 
+  onStage?.('loading')
   const landmarker = await createPoseLandmarker(model)
   try {
     if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
@@ -87,6 +90,7 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
       throw new Error('Die Videolänge konnte nicht ermittelt werden.')
     }
 
+    onStage?.('detecting')
     const step = 1 / fps
     const total = Math.floor(duration / step)
     const frames: PoseFrame[] = []
