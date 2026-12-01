@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { REFERENCE, type Range } from '../config'
 import type { FrameAngles } from '../lib/analysis'
+import { formatDegrees } from '../lib/format'
 
 type AngleKey = 'knee' | 'hip' | 'ankle' | 'shoulder'
 
@@ -54,9 +55,9 @@ const CHARTS: ChartSpec[] = [
   },
 ]
 
-const SERIES_COLOR = '#257de0'
-const BAND_COLOR = '#94a3b8'
-const MARKER_COLOR = '#64748b'
+const SERIES_COLOR = '#e8622f' // coral-dark: ≥3:1 against the white card
+const BAND_COLOR = '#1f4636' // forest, used with low opacity
+const MARKER_COLOR = '#1e1b18' // ink, used with low opacity
 
 interface Props {
   angles: FrameAngles[]
@@ -65,7 +66,7 @@ interface Props {
   onSeek?: (time: number) => void
 }
 
-const formatDeg = (v: unknown) => (typeof v === 'number' ? `${v.toFixed(1)}°` : '–')
+const formatDeg = (v: unknown) => (typeof v === 'number' ? formatDegrees(v) : '–')
 
 /** One small line chart per joint angle, sharing a synchronised crosshair. */
 export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
@@ -82,13 +83,13 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
       {CHARTS.map((spec) => {
         const hasData = data.some((d) => d[spec.key] !== null)
         return (
-          <figure key={spec.key} className="rounded-xl bg-white p-3 shadow-sm">
+          <figure key={spec.key} className="rounded-2xl bg-white p-4">
             <figcaption className="mb-1">
-              <span className="block text-sm font-semibold text-slate-800">{spec.title}</span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-sm font-semibold text-ink">{spec.title}</span>
+              <span className="block text-xs text-ink-soft">
                 {spec.description}
                 {spec.reference &&
-                  ` · grau: Richtwert ${spec.reference.min}–${spec.reference.max}° (${spec.referenceHint})`}
+                  ` · grün hinterlegt: Richtwert ${spec.reference.min}–${spec.reference.max}° (${spec.referenceHint})`}
               </span>
             </figcaption>
             {hasData ? (
@@ -103,13 +104,13 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                       if (onSeek && Number.isFinite(t)) onSeek(t)
                     }}
                   >
-                    <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                    <CartesianGrid stroke="#eadfd3" vertical={false} />
                     {spec.reference && (
                       <ReferenceArea
                         y1={spec.reference.min}
                         y2={spec.reference.max}
                         fill={BAND_COLOR}
-                        fillOpacity={0.25}
+                        fillOpacity={0.12}
                         stroke="none"
                         ifOverflow="extendDomain"
                       />
@@ -123,26 +124,26 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                       />
                     )}
                     {bdcTimes.map((t) => (
-                      <ReferenceLine key={t} x={t} stroke={MARKER_COLOR} strokeOpacity={0.25} />
+                      <ReferenceLine key={t} x={t} stroke={MARKER_COLOR} strokeOpacity={0.15} />
                     ))}
                     <XAxis
                       dataKey="time"
                       type="number"
                       domain={['dataMin', 'dataMax']}
                       tickFormatter={(t: number) => `${t.toFixed(0)} s`}
-                      tick={{ fontSize: 11, fill: '#64748b' }}
-                      stroke="#cbd5e1"
+                      tick={{ fontSize: 11, fill: '#5b524a' }}
+                      stroke="#eadfd3"
                     />
                     <YAxis
                       tickFormatter={(v: number) => `${v}°`}
-                      tick={{ fontSize: 11, fill: '#64748b' }}
-                      stroke="#cbd5e1"
+                      tick={{ fontSize: 11, fill: '#5b524a' }}
+                      stroke="#eadfd3"
                       domain={['auto', 'auto']}
                       allowDecimals={false}
                     />
                     <Tooltip
                       formatter={(v) => [formatDeg(v), spec.title]}
-                      labelFormatter={(t) => `${Number(t).toFixed(2)} s`}
+                      labelFormatter={(t) => `${Number(t).toLocaleString('de-DE', { maximumFractionDigits: 2 })} s`}
                       contentStyle={{ fontSize: 12, borderRadius: 8 }}
                     />
                     <Line
@@ -159,7 +160,7 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-slate-500">Nicht messbar (Punkte zu unsicher erkannt).</p>
+              <p className="py-8 text-center text-sm text-ink-soft">Nicht messbar (Punkte zu unsicher erkannt).</p>
             )}
           </figure>
         )

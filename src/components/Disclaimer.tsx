@@ -1,10 +1,15 @@
+import { IconInfo } from './icons'
+
 /** Short notice required by the project rules (CLAUDE.md). */
 export function Disclaimer() {
   return (
-    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-      <strong>Hinweis:</strong> Dies ist eine 2D-Messung aus einem Video. Die Genauigkeit hängt stark von der
-      Kameraposition ab (genau seitlich, auf Tretlagerhöhe). Alle Werte und Empfehlungen sind Richtwerte, keine
-      medizinische Aussage. Bei Schmerzen oder Beschwerden wende dich an einen professionellen Bike-Fitter.
+    <p className="flex gap-3 rounded-2xl bg-butter/70 p-4 text-sm">
+      <IconInfo className="mt-0.5 h-5 w-5 shrink-0" />
+      <span>
+        <strong>Gut zu wissen:</strong> Das ist eine 2D-Messung aus einem Video. Wie genau sie ist, hängt von der
+        Kameraposition ab (genau seitlich, auf Tretlagerhöhe). Alle Werte und Hinweise sind Richtwerte, keine
+        medizinische Aussage. Bei Schmerzen oder Beschwerden wende dich an einen professionellen Bike-Fitter.
+      </span>
     </p>
   )
 }

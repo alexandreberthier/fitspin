@@ -58,7 +58,7 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
   }, [ref, frames, side, fps])
 
   return (
-    <div className="relative w-full overflow-hidden rounded-lg bg-black">
+    <div className="relative w-full overflow-hidden rounded-[2rem] bg-ink">
       <video ref={ref} src={src} controls playsInline muted loop className="block h-auto w-full" />
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
     </div>

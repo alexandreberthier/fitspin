@@ -179,6 +179,10 @@ export interface Finding {
   metric: MetricSummary | null
   /** Reference shown to the user, e.g. "33–43°". */
   reference: string
+  /** Reference range for visualisation (absent if only a target value exists). */
+  range?: Range
+  /** Single target value (shoulder), if no range is defined. */
+  target?: number
   rating: Rating | null
   /** Plain-language explanation and suggestion (always phrased as a guideline). */
   text: string
@@ -239,6 +243,7 @@ export function buildFindings(summary: CycleSummary): Finding[] {
       title: 'Sattelhöhe (Kniebeugung am unteren Totpunkt)',
       metric: knee,
       reference: `${rangeText(REFERENCE.kneeFlexionAtBdc)} (dynamisch gemessen)`,
+      range: REFERENCE.kneeFlexionAtBdc,
       rating: kneeRating,
       text: kneeRating ? kneeText[kneeRating] : notMeasurable,
     },
@@ -247,6 +252,7 @@ export function buildFindings(summary: CycleSummary): Finding[] {
       title: 'Hüftwinkel am oberen Totpunkt',
       metric: hip,
       reference: `${rangeText(REFERENCE.hipAngleAtTdc)} (Rennrad)`,
+      range: REFERENCE.hipAngleAtTdc,
       rating: hipRating,
       text: hipRating ? hipText[hipRating] : notMeasurable,
     },
@@ -255,6 +261,7 @@ export function buildFindings(summary: CycleSummary): Finding[] {
       title: 'Fußstellung am unteren Totpunkt (Näherung)',
       metric: ankle,
       reference: `${rangeText(REFERENCE.anklePlantarflexionAtBdc)} Plantarflexion`,
+      range: REFERENCE.anklePlantarflexionAtBdc,
       rating: ankleRating,
       text: ankleTextValue,
     },
@@ -263,6 +270,7 @@ export function buildFindings(summary: CycleSummary): Finding[] {
       title: 'Schulterwinkel (Rumpf–Oberarm)',
       metric: shoulder,
       reference: `ca. ${REFERENCE.shoulderAngleTarget}°`,
+      target: REFERENCE.shoulderAngleTarget,
       rating: shoulder ? 'info' : null,
       text: shoulder
         ? 'Nur zur Information: Für diesen Wert ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.'

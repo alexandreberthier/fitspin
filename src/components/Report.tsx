@@ -1,14 +1,18 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { MODELS, type ModelVariant } from '../config'
-import { buildFindings, computeFrameAngles, summariseCycles } from '../lib/analysis'
+import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
+import { formatDegrees } from '../lib/format'
 import { chooseSide } from '../lib/side'
+import { STATUS } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
-import { CycleSummaryView } from './CycleSummaryView'
+import { MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
+import { RangeBar } from './RangeBar'
+import { IconArrowRight } from './icons'
 import { VideoPlayer } from './VideoPlayer'
 
-// recharts is large; load it only when the report is shown.
+// recharts is large; load it only when the details are opened.
 const AngleCharts = lazy(() => import('./AngleCharts').then((m) => ({ default: m.AngleCharts })))
 
 interface Props {
@@ -16,12 +20,29 @@ interface Props {
   videoUrl: string
   fileName: string
   model: ModelVariant
+  /** Offer "Video speichern" (live recordings exist only in memory). */
+  canSaveVideo?: boolean
   onReset: () => void
 }
 
-/** Result page: video with overlay, recommendations, averaged values and charts. */
-export function Report({ result, videoUrl, fileName, model, onReset }: Props) {
+/** Main message of the report, derived from the knee angle (saddle height). */
+function verdict(knee: Finding | undefined): { title: string; color: string } {
+  switch (knee?.rating) {
+    case 'ok':
+      return { title: 'Deine Sattelhöhe passt.', color: 'bg-sage' }
+    case 'low':
+      return { title: 'Dein Sattel ist wahrscheinlich etwas zu hoch.', color: 'bg-peach' }
+    case 'high':
+      return { title: 'Dein Sattel ist wahrscheinlich etwas zu tief.', color: 'bg-peach' }
+    default:
+      return { title: 'Die Sattelhöhe ließ sich nicht messen.', color: 'bg-butter' }
+  }
+}
+
+/** Result page: verdict first, then the individual values, the video and the details. */
+export function Report({ result, videoUrl, fileName, model, canSaveVideo, onReset }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const side = useMemo(() => chooseSide(result.frames), [result])
   const angles = useMemo(
     () => computeFrameAngles(result.frames, side, result.width, result.height),
@@ -29,82 +50,145 @@ export function Report({ result, videoUrl, fileName, model, onReset }: Props) {
   )
   const summary = useMemo(() => summariseCycles(angles), [angles])
   const findings = useMemo(() => buildFindings(summary), [summary])
+  // Date of the analysis, fixed when the report is first shown.
+  const [date] = useState(() =>
+    new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+  )
 
   const seek = (time: number) => {
     const video = videoRef.current
     if (!video) return
     video.pause()
     video.currentTime = time
-    video.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    video.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
-  // Date of the analysis, fixed when the report is first shown.
-  const [date] = useState(() =>
-    new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
-  )
+  const knee = findings.find((f) => f.id === 'knee')
+  const rated = findings.filter((f) => f.rating === 'ok' || f.rating === 'low' || f.rating === 'high')
+  const okCount = rated.filter((f) => f.rating === 'ok').length
+  const main = verdict(knee)
+  const kneeStatus = knee?.rating ? STATUS[knee.rating] : null
 
   return (
-    <article className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold">Analyse-Bericht</h2>
-          <p className="text-xs text-slate-500">
-            {date} · {fileName} · Modell {MODELS[model].label} · ausgewertete Seite:{' '}
-            {side === 'left' ? 'links' : 'rechts'}
-          </p>
-        </div>
-        <div className="flex gap-2 print:hidden">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium"
-          >
-            Drucken / PDF
-          </button>
-          <button
-            type="button"
-            onClick={onReset}
-            className="min-h-11 rounded-lg bg-cyan-600 px-4 text-sm font-medium text-white"
-          >
-            Neues Video
-          </button>
-        </div>
-      </div>
+    <article className="flex flex-col gap-8">
+      <header>
+        <p className="text-sm text-ink-soft">
+          {date} · {side === 'left' ? 'linke' : 'rechte'} Körperseite · Modell {MODELS[model].label}
+        </p>
+        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">Dein Ergebnis</h1>
+      </header>
 
-      <section className="flex flex-col gap-2 print:hidden">
+      {findings.length === 0 ? (
+        <section className="rounded-[2rem] bg-peach p-7 sm:p-9">
+          <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
+            Noch kein verlässliches Ergebnis
+          </h2>
+          <p className="mt-3 max-w-xl">
+            <QualityProblem summary={summary} />
+          </p>
+          <button type="button" onClick={onReset} className="btn btn-dark mt-6 h-12 print:hidden">
+            Neue Aufnahme
+            <IconArrowRight className="h-5 w-5" strokeWidth={2} />
+          </button>
+        </section>
+      ) : (
+        <section className={`rounded-[2rem] p-7 sm:p-9 ${main.color}`}>
+          <p className="text-sm font-semibold">Auf einen Blick</p>
+          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{main.title}</h2>
+          {knee?.metric && (
+            <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-2">
+              <span className="font-display text-6xl leading-none font-bold tabular-nums">
+                {formatDegrees(knee.metric.median)}
+              </span>
+              <span className="pb-1 text-sm">
+                Kniewinkel am unteren Totpunkt
+                <br />
+                Richtwert {knee.reference}
+              </span>
+              {kneeStatus && (
+                <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold">
+                  <span aria-hidden="true">{kneeStatus.icon}</span>
+                  {kneeStatus.label}
+                </span>
+              )}
+            </div>
+          )}
+          {knee?.metric && (
+            <div className="max-w-xl">
+              <RangeBar value={knee.metric.median} spread={knee.metric.sd} range={knee.range} />
+            </div>
+          )}
+          <p className="mt-2 max-w-xl">
+            {knee?.text}{' '}
+            {rated.length > 0 && (
+              <>
+                Insgesamt liegen <strong>{okCount} von {rated.length}</strong> bewerteten Werten im Richtwert.
+              </>
+            )}
+          </p>
+        </section>
+      )}
+
+      <QualityStats summary={summary} />
+
+      {findings.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
+          {/* The knee (saddle height) is already shown in the verdict above. */}
+          <Findings findings={findings.filter((f) => f.id !== 'knee')} />
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3 print:hidden">
+        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Deine Aufnahme</h2>
         <VideoPlayer src={videoUrl} frames={result.frames} side={side} videoRef={videoRef} />
-        <p className="text-xs text-slate-500">
-          Hervorgehoben ist die der Kamera zugewandte Seite (automatisch erkannt). Graue Punkte sind zu unsicher
-          erkannt und fließen nicht in die Auswertung ein.
+        <p className="text-sm text-ink-soft">
+          Farbig hervorgehoben ist die Körperseite, die zur Kamera zeigt. Graue Punkte wurden zu unsicher erkannt und
+          zählen nicht mit.
         </p>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold">Empfehlungen</h3>
-        {findings.length > 0 ? (
-          <Findings findings={findings} />
-        ) : (
-          <p className="rounded-lg bg-white p-4 text-sm shadow-sm">
-            Für Empfehlungen braucht es mindestens 5 sicher erkannte Kurbelumdrehungen – siehe Hinweis unten.
-          </p>
+      <details
+        className="group rounded-[2rem] bg-white/60 p-5 sm:p-6"
+        onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
+      >
+        <summary className="cursor-pointer list-none font-display text-xl font-bold tracking-tight">
+          <span className="flex items-center justify-between">
+            Details & Diagramme
+            <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">
+              +
+            </span>
+          </span>
+        </summary>
+        <div className="mt-5 flex flex-col gap-5">
+          <MetricsTable summary={summary} />
+          {detailsOpen && (
+            <>
+              <p className="text-sm text-ink-soft print:hidden">
+                Senkrechte Linien: erkannte untere Totpunkte. Tippe in ein Diagramm, um im Video an diese Stelle zu
+                springen.
+              </p>
+              <Suspense fallback={<p className="text-sm text-ink-soft">Diagramme werden geladen …</p>}>
+                <AngleCharts angles={angles} bdcTimes={summary.bdcTimes} onSeek={seek} />
+              </Suspense>
+            </>
+          )}
+        </div>
+      </details>
+
+      <div className="flex flex-col gap-3 sm:flex-row print:hidden">
+        <button type="button" onClick={onReset} className="btn btn-primary h-14 text-base">
+          Neue Analyse
+        </button>
+        {canSaveVideo && (
+          <a href={videoUrl} download={fileName} className="btn btn-secondary h-14 text-base">
+            Video speichern
+          </a>
         )}
-      </section>
-
-      <section className="flex flex-col gap-2 break-inside-avoid">
-        <h3 className="text-lg font-semibold">Gemittelte Werte</h3>
-        <CycleSummaryView summary={summary} />
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h3 className="text-lg font-semibold">Gelenkwinkel im Zeitverlauf</h3>
-        <p className="text-xs text-slate-500 print:hidden">
-          Senkrechte Linien: erkannte untere Totpunkte. Tippe in ein Diagramm, um im Video an diese Stelle zu
-          springen.
-        </p>
-        <Suspense fallback={<p className="text-sm text-slate-500">Diagramme werden geladen …</p>}>
-          <AngleCharts angles={angles} bdcTimes={summary.bdcTimes} onSeek={seek} />
-        </Suspense>
-      </section>
+        <button type="button" onClick={() => window.print()} className="btn btn-secondary h-14 text-base">
+          Drucken / PDF
+        </button>
+      </div>
 
       <Disclaimer />
     </article>

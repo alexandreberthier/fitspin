@@ -1,12 +1,7 @@
-import type { Finding, Rating } from '../lib/analysis'
+import type { Finding } from '../lib/analysis'
 import { formatMetric } from '../lib/format'
-
-const BADGE: Record<Rating, { icon: string; label: string; className: string }> = {
-  ok: { icon: '✓', label: 'im Richtwert', className: 'bg-emerald-100 text-emerald-900' },
-  low: { icon: '▼', label: 'unter Richtwert', className: 'bg-amber-100 text-amber-900' },
-  high: { icon: '▲', label: 'über Richtwert', className: 'bg-amber-100 text-amber-900' },
-  info: { icon: 'i', label: 'nur Info', className: 'bg-slate-100 text-slate-700' },
-}
+import { STATUS } from '../lib/status'
+import { RangeBar } from './RangeBar'
 
 interface Props {
   findings: Finding[]
@@ -16,23 +11,28 @@ export function Findings({ findings }: Props) {
   return (
     <ul className="flex flex-col gap-3">
       {findings.map((f) => {
-        const badge = f.rating ? BADGE[f.rating] : null
+        const status = f.rating ? STATUS[f.rating] : null
         return (
-          <li key={f.id} className="rounded-xl bg-white p-4 shadow-sm">
+          <li key={f.id} className="rounded-[2rem] bg-white/80 p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3 className="font-semibold">{f.title}</h3>
-              {badge && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${badge.className}`}>
-                  <span aria-hidden="true">{badge.icon}</span>
-                  {badge.label}
+              <h3 className="font-display text-xl font-bold tracking-tight">{f.title}</h3>
+              {status && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
+                >
+                  <span aria-hidden="true">{status.icon}</span>
+                  {status.label}
                 </span>
               )}
             </div>
-            <p className="mt-1 text-sm text-slate-600">
-              Gemessen: <span className="font-medium tabular-nums text-slate-800">{formatMetric(f.metric)}</span>
+            {f.metric && (
+              <RangeBar value={f.metric.median} spread={f.metric.sd} range={f.range} target={f.target} />
+            )}
+            <p className="text-sm text-ink-soft">
+              Gemessen: <span className="font-semibold text-ink tabular-nums">{formatMetric(f.metric)}</span>
               {' · '}Richtwert: {f.reference}
             </p>
-            <p className="mt-2 text-sm">{f.text}</p>
+            <p className="mt-3">{f.text}</p>
           </li>
         )
       })}

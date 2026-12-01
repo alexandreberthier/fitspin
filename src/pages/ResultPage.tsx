@@ -70,6 +70,7 @@ export function ResultPage({ session, model }: Props) {
           videoUrl={session.url}
           fileName={session.name}
           model={model}
+          canSaveVideo={session.source === 'live'}
           onReset={() => navigate('start')}
         />
       </FlowLayout>
