@@ -1,0 +1,92 @@
+# Bike-Fitting-Web-App – Projektkontext für Claude Code
+
+## Projektziel
+Eine Web-App, die aus einem seitlich gefilmten Video (Radfahrer auf der Rolle) die Sitzposition analysiert.
+Sie erkennt das Körperskelett, berechnet Gelenkwinkel über mehrere Kurbelumdrehungen und gibt
+verständliche Empfehlungen (z. B. "Sattel etwas höher"). Zielgruppe: Hobby-Radfahrer, kein Profi-Fitting.
+
+Die gesamte Analyse läuft **im Browser des Nutzers**. Es gibt keinen Server, Videos werden nirgends hochgeladen.
+Die App muss am Desktop und am Handy funktionieren.
+
+## Tech-Stack
+- Node.js (LTS) + npm
+- Vite + React + TypeScript
+- `@mediapipe/tasks-vision` – `PoseLandmarker` im Modus `VIDEO` (für Dateien) bzw. Live-Kamera später
+- Modell: `pose_landmarker_heavy.task`, liegt in `public/models/` und wird lokal ausgeliefert
+  (Fallback auf `full`, wenn heavy am Handy zu langsam ist – als Einstellung anbieten)
+- WASM-Dateien von MediaPipe ebenfalls lokal aus `public/` laden, nicht von einem fremden CDN
+- `recharts` für Diagramme
+- Styling: Tailwind CSS
+- Tests: Vitest
+- Keine weiteren Abhängigkeiten ohne kurze Begründung
+
+## Projektstruktur
+```
+src/
+  pose/          # MediaPipe-Setup, Video -> Landmarks pro Frame
+  lib/geometry.ts   # reine Mathematik: Winkel, Distanzen (ohne MediaPipe, voll getestet)
+  lib/cycle.ts      # Kurbelumdrehungen und Totpunkte erkennen, Glättung
+  lib/analysis.ts   # Auswertung, Vergleich mit Richtwerten, Empfehlungstexte
+  config.ts         # ALLE Richtwerte und Schwellen zentral, mit Quellenkommentar
+  components/       # UI: Upload, Videoplayer mit Skelett-Overlay (Canvas), Diagramme, Bericht
+  App.tsx
+public/models/
+tests/
+```
+
+## Fachliche Regeln (wichtig – nicht eigenmächtig ändern)
+- **Kamera**: genau seitlich, auf Tretlagerhöhe. Analysiert wird die der Kamera zugewandte Körperseite.
+  Seite automatisch wählen über die mittlere `visibility` der linken vs. rechten Landmarks.
+- **Kniebeugewinkel** = 180° − Innenwinkel(Hüfte, Knie, Knöchel). 0° = gestrecktes Bein.
+- **Unterer Totpunkt (UT)** = Frame, in dem der Knöchel bzw. die Ferse im Bild am tiefsten ist
+  (größter y-Wert). **Oberer Totpunkt (OT)** = höchster Punkt.
+- Video-Frames gleichmäßig verarbeiten (z. B. `requestVideoFrameCallback` oder schrittweises Seeking),
+  Zeitstempel korrekt an `detectForVideo` übergeben.
+- Werte **nie aus einem einzelnen Frame** ableiten: Landmarks glätten, über mind. 5 Umdrehungen mitteln,
+  Median und Streuung ausgeben.
+- Frames mit `visibility` < 0.6 an Hüfte, Knie oder Knöchel verwerfen.
+- Video = **dynamische** Messung. Richtwerte (in `config.ts`, konfigurierbar):
+  - Knie am UT, dynamisch: 33–43° (statisch wären es 25–35°)
+  - Sprunggelenk am UT: ca. 5–15° Plantarflexion
+  - Hüftwinkel am OT (Rennrad): ca. 55–65°
+  - Schulterwinkel (Rumpf–Oberarm): ca. 90°
+- KOPS (Knie über Pedalachse bei 3 Uhr) nur als **Näherung** – MediaPipe kennt keine Pedalachse.
+  Klar als Schätzung kennzeichnen.
+- Empfehlungen immer als Richtwert formulieren, nie als medizinische Aussage. In der App einen kurzen
+  Hinweis anzeigen: 2D-Messung, Genauigkeit hängt von Kameraposition ab, bei Schmerzen Profi-Fitter.
+- Keine Richtwerte erfinden. Wenn ein Wert fehlt: nachfragen.
+
+## Arbeitsweise
+- **Arbeite selbstständig** alle Meilensteine der Reihe nach ab, ohne nach jedem Schritt auf mein OK zu warten.
+- Vor jedem Meilenstein kurz für dich planen, dann umsetzen, dann prüfen:
+  `npm run build` und `npm test` müssen fehlerfrei laufen, sonst Fehler selbst beheben.
+- Nur anhalten und fragen bei: echten Produktentscheidungen, fehlenden Richtwerten,
+  Dingen, die nur ich tun kann (z. B. Testvideo aufnehmen), oder wenn ein Fehler nach 3 Versuchen bleibt.
+- Nach jedem Meilenstein den Abschnitt "Aktueller Stand" aktualisieren und kurz zusammenfassen,
+  was ich im Browser ausprobieren kann.
+- In kleinen Schritten arbeiten; nach jedem Schritt muss die App lauffähig sein.
+- `geometry.ts` und `cycle.ts` mit Vitest-Tests absichern (bekannte Winkel aus künstlichen Punkten).
+- Nach jedem fertigen Schritt einen Git-Commit mit aussagekräftiger Nachricht.
+- Bei Unklarheiten fragen statt raten. Ich bin Einsteiger: Schritte, die ich selbst machen muss, kurz erklären.
+- Code, Variablen und Kommentare auf Englisch; alle Texte in der Oberfläche auf Deutsch.
+- Mobile first: Layout muss am Handy gut bedienbar sein.
+
+## Befehle
+```
+npm install
+npm run dev      # Entwicklungsserver, App im Browser öffnen
+npm test
+npm run build
+```
+
+## Meilensteine
+1. Projekt aufsetzen, Video auswählen und abspielen, Skelett als Overlay einzeichnen
+2. Gelenkwinkel pro Frame berechnen + Diagramm
+3. Totpunkte und Umdrehungen erkennen, Werte mitteln
+4. Vergleich mit Richtwerten + Empfehlungen in Klartext
+5. Ergebnisseite / Bericht, Feinschliff am Handy
+6. (später) Live-Kamera (braucht HTTPS), KOPS-Näherung, Veröffentlichung als statische Website
+
+## Aktueller Stand
+<!-- Hier nach jeder Sitzung kurz eintragen, was fertig ist und was als Nächstes kommt. -->
+Projekt neu angelegt, noch kein Code.
