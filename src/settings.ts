@@ -1,6 +1,7 @@
 // User settings stored in the browser (localStorage).
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ModelVariant } from './config'
+import { parseHistory, upsertMeasurement, type SavedMeasurement } from './lib/history'
 
 const MODEL_STORAGE_KEY = 'bike-fitting:model'
 
@@ -81,4 +82,37 @@ export function useBikeProfile(): [BikeProfile, (profile: BikeProfile) => void] 
     }
   }, [profile])
   return [profile, setProfile]
+}
+
+const HISTORY_STORAGE_KEY = 'fitspin:history'
+
+/** Saved measurements (values only, no video), kept in this browser. */
+export function useMeasurementHistory() {
+  const [history, setHistory] = useState<SavedMeasurement[]>(() => {
+    try {
+      return parseHistory(localStorage.getItem(HISTORY_STORAGE_KEY))
+    } catch {
+      return []
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history))
+    } catch {
+      // storage blocked or full – history is then only kept for this visit
+    }
+  }, [history])
+  const save = useCallback((entry: SavedMeasurement) => setHistory((h) => upsertMeasurement(h, entry)), [])
+  const remove = useCallback((id: string) => setHistory((h) => h.filter((m) => m.id !== id)), [])
+  const clear = useCallback(() => setHistory([]), [])
+  return { history, save, remove, clear }
+}
+
+/** Number of saved measurements, read once (for the header link). */
+export function savedMeasurementCount(): number {
+  try {
+    return parseHistory(localStorage.getItem(HISTORY_STORAGE_KEY)).length
+  } catch {
+    return 0
+  }
 }

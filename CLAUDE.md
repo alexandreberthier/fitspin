@@ -109,4 +109,5 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - „Dein Rad“ (Radtyp, Kurbellänge, Sattelhöhe) umgesetzt: Hüftwinkel nur beim Rennrad bewertet; mm-Schätzung
   Sattel (Maßstab = Kurbellänge) und grobe Schätzung Lenker; Einstell-Anleitungen. Kurbellänge: keine Empfehlung
   (keine validierte Fitting-Regel gefunden), nur Hintergrund-Info mit Quellen.
-- Als Nächstes: Test mit echter Kamera/echtem Handy; danach evtl. Vorher/Nachher-Vergleich, Meilenstein 6.
+- Vorher/Nachher-Vergleich + Verlauf (#/verlauf) umgesetzt: nur Messwerte, nur lokal im Browser (localStorage).
+- Als Nächstes: Farbpalette überarbeiten (weg von Orange/Schwarz), Test mit echter Kamera/echtem Handy, Meilenstein 6.

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { MODELS, type ModelVariant } from '../config'
 import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
 import { formatRange, saddleHeightChange } from '../lib/adjust'
 import { formatDegrees } from '../lib/format'
+import { measurementFromSummary, type SavedMeasurement } from '../lib/history'
 import { chooseSide } from '../lib/side'
 import { STATUS } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
@@ -10,6 +11,7 @@ import type { BikeProfile } from '../settings'
 import { Adjustments } from './Adjustments'
 import { AeroSection } from './AeroSection'
 import { BikeProfileForm } from './BikeProfileForm'
+import { Comparison } from './Comparison'
 import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
@@ -29,6 +31,11 @@ interface Props {
   canSaveVideo?: boolean
   profile: BikeProfile
   onProfileChange: (profile: BikeProfile) => void
+  /** Identifies this analysis in the history (saving again replaces the entry). */
+  sessionId: string
+  source: 'live' | 'upload'
+  history: SavedMeasurement[]
+  onSave: (entry: SavedMeasurement) => void
   onReset: () => void
   /** Record again after adjusting the bike. */
   onRemeasure: () => void
@@ -57,6 +64,10 @@ export function Report({
   canSaveVideo,
   profile,
   onProfileChange,
+  sessionId,
+  source,
+  history,
+  onSave,
   onReset,
   onRemeasure,
 }: Props) {
@@ -71,9 +82,27 @@ export function Report({
   const findings = useMemo(() => buildFindings(summary, profile.bikeType), [summary, profile.bikeType])
   const saddle = saddleHeightChange(summary, profile.crankLengthMm)
   // Date of the analysis, fixed when the report is first shown.
-  const [date] = useState(() =>
-    new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+  const [dateIso] = useState(() => new Date().toISOString())
+  const date = new Date(dateIso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const [note, setNote] = useState('')
+
+  // Save reliable results automatically (values only) – updated when profile or note change.
+  const entry = useMemo(
+    () =>
+      findings.length > 0
+        ? measurementFromSummary(summary, profile, { id: sessionId, date: dateIso, source, fileName, note: note.trim() })
+        : null,
+    [findings.length, summary, profile, sessionId, dateIso, source, fileName, note],
   )
+  // Only save when the content really changed (guards against re-render loops).
+  const lastSavedRef = useRef('')
+  useEffect(() => {
+    if (!entry) return
+    const json = JSON.stringify(entry)
+    if (json === lastSavedRef.current) return
+    lastSavedRef.current = json
+    onSave(entry)
+  }, [entry, onSave])
 
   const seek = (time: number) => {
     const video = videoRef.current
@@ -172,6 +201,23 @@ export function Report({
 
       {findings.length > 0 && (
         <AeroSection summary={summary} back={findings.find((f) => f.id === 'back')} profile={profile} />
+      )}
+
+      {entry && <Comparison current={entry} history={history} />}
+
+      {entry && (
+        <label className="flex flex-col gap-1.5 rounded-[2rem] bg-white/60 p-6 print:hidden">
+          <span className="font-display text-lg font-bold tracking-tight">Notiz zu dieser Messung</span>
+          <input
+            type="text"
+            value={note}
+            maxLength={80}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="z. B. „vorher“ oder „Sattel +5 mm“"
+            className="h-11 rounded-full border border-ink/15 bg-white px-4"
+          />
+          <span className="text-xs text-ink-soft">Gespeichert im Verlauf – nur in diesem Browser, ohne Video.</span>
+        </label>
       )}
 
       <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">

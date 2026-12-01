@@ -6,9 +6,12 @@ import { Report } from '../components/Report'
 import { UserFacingError } from '../pose/errors'
 import type { ProcessResult } from '../pose/processVideo'
 import { href, navigate } from '../router'
+import type { SavedMeasurement } from '../lib/history'
 import type { BikeProfile } from '../settings'
 
 export interface VideoSession {
+  /** Unique id of this analysis (used for the history). */
+  id: string
   url: string
   name: string
   source: 'live' | 'upload'
@@ -27,12 +30,14 @@ interface Props {
   model: ModelVariant
   profile: BikeProfile
   onProfileChange: (profile: BikeProfile) => void
+  history: SavedMeasurement[]
+  onSave: (entry: SavedMeasurement) => void
 }
 
 const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
 
 /** Steps 3 + 4: process the video, then show the report. */
-export function ResultPage({ session, model, profile, onProfileChange }: Props) {
+export function ResultPage({ session, model, profile, onProfileChange, history, onSave }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
@@ -76,6 +81,10 @@ export function ResultPage({ session, model, profile, onProfileChange }: Props) 
           canSaveVideo={session.source === 'live'}
           profile={profile}
           onProfileChange={onProfileChange}
+          sessionId={session.id}
+          source={session.source}
+          history={history}
+          onSave={onSave}
           onReset={() => navigate('start')}
           onRemeasure={() => navigate(session.source === 'live' ? 'live' : 'start')}
         />
