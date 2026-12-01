@@ -30,6 +30,21 @@ export const REFERENCE = {
    *  OPEN QUESTION: the specification gives no tolerance band, so the app
    *  shows this value for information only and makes no recommendation. */
   shoulderAngleTarget: 90,
+
+  // --- Triathlon / time-trial bikes (aero position) ---
+  // Added after own research, approved by the project owner (Dec 2026). These are
+  // practitioner/coach guidance, not results of controlled studies; landmark
+  // conventions differ between sources, so they are orientation values.
+
+  /** Back (trunk) angle to the horizontal, 10–20°. Coach guidance: short course
+   *  10–15°, long course 15–20° (Slowtwitch). A lab study on time-trial positions
+   *  (University of Birmingham) found the best compromise of aerodynamics and
+   *  physiology at about 12° trunk angle. */
+  triBackAngle: { min: 10, max: 20 } satisfies Range,
+
+  /** Shoulder angle (trunk–upper arm) in the aero position, 80–90°. Fitter guidance:
+   *  BikeFit ~90°, Empfield ~80° (different landmarks). */
+  triShoulderAngle: { min: 80, max: 90 } satisfies Range,
 } as const
 
 export const ANALYSIS = {

@@ -58,3 +58,17 @@ export function shoulderAngle(hip: Point, shoulder: Point, elbow: Point): number
 export function anklePlantarflexion(knee: Point, ankle: Point, footIndex: Point): number {
   return innerAngle(knee, ankle, footIndex) - 90
 }
+
+/**
+ * Back (trunk) angle relative to the horizontal: line hip → shoulder.
+ * 0° = flat back, 90° = upright. Independent of riding direction (left/right).
+ * Only reliable if the camera is level (image horizon = real horizon).
+ */
+export function backAngle(hip: Point, shoulder: Point): number {
+  return Math.atan2(hip.y - shoulder.y, Math.abs(shoulder.x - hip.x)) * RAD_TO_DEG
+}
+
+/** Elbow angle = inner angle (shoulder, elbow, wrist). 180° = straight arm. */
+export function elbowAngle(shoulder: Point, elbow: Point, wrist: Point): number {
+  return innerAngle(shoulder, elbow, wrist)
+}

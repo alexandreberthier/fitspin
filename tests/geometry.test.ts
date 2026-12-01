@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   anklePlantarflexion,
+  backAngle,
   distance,
+  elbowAngle,
   hipAngle,
   innerAngle,
   kneeFlexion,
@@ -90,5 +92,26 @@ describe('toPixels and distance', () => {
 
   it('computes euclidean distance', () => {
     expect(distance({ x: 0, y: 0 }, { x: 3, y: 4 })).toBe(5)
+  })
+})
+
+describe('backAngle', () => {
+  it('is 0° for a flat back and 90° for an upright trunk', () => {
+    expect(backAngle({ x: 0, y: 0 }, { x: 100, y: 0 })).toBeCloseTo(0, 6)
+    expect(backAngle({ x: 0, y: 0 }, { x: 0, y: -100 })).toBeCloseTo(90, 6)
+  })
+
+  it('measures the trunk against the horizontal, independent of riding direction', () => {
+    const hip = { x: 0, y: 0 }
+    expect(backAngle(hip, polar(hip, 35))).toBeCloseTo(35, 6) // riding to the right
+    expect(backAngle(hip, polar(hip, 180 - 35))).toBeCloseTo(35, 6) // riding to the left
+  })
+})
+
+describe('elbowAngle', () => {
+  it('is 180° for a straight arm and the inner angle otherwise', () => {
+    expect(elbowAngle({ x: 0, y: 0 }, { x: 0, y: 50 }, { x: 0, y: 100 })).toBeCloseTo(180, 6)
+    const elbow = { x: 0, y: 0 }
+    expect(elbowAngle(polar(elbow, 90), elbow, polar(elbow, 90 - 150))).toBeCloseTo(150, 6)
   })
 })

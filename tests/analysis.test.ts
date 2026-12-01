@@ -157,3 +157,15 @@ describe('plausibility checks', () => {
     expect(summariseCycles(computeFrameAngles(frames, 'right', SIZE, SIZE)).problem).toBe('no-person')
   })
 })
+
+describe('upper body values', () => {
+  it('reports back angle, reach and drop of the synthetic rider', () => {
+    const summary = summariseCycles(computeFrameAngles(makeFrames(7), 'right', SIZE, SIZE))
+    // hip (500,300) -> shoulder (750,120): atan(180/250) ≈ 35.75°
+    expect(summary.back!.median).toBeCloseTo(35.75, 1)
+    // wrist at (900,420): reach 400 px, hands 120 px below the hip
+    expect(summary.reachPx).toBeCloseTo(400, 0)
+    expect(summary.dropPx).toBeCloseTo(120, 0)
+    expect(summary.elbow!.median).toBeGreaterThan(90)
+  })
+})

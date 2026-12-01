@@ -29,6 +29,10 @@ function summary(overrides: Partial<CycleSummary>): CycleSummary {
     ankleAtBdc: metric(10),
     hipAtTdc: metric(60),
     shoulder: metric(90),
+    back: metric(40),
+    elbow: metric(155),
+    reachPx: null,
+    dropPx: null,
     ...overrides,
   }
 }

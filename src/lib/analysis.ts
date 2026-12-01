@@ -10,7 +10,16 @@ import {
   type Revolution,
   type Series,
 } from './cycle'
-import { anklePlantarflexion, distance, hipAngle, kneeFlexion, shoulderAngle, type Point } from './geometry'
+import {
+  anklePlantarflexion,
+  backAngle,
+  distance,
+  elbowAngle,
+  hipAngle,
+  kneeFlexion,
+  shoulderAngle,
+  type Point,
+} from './geometry'
 import type { BikeType } from '../settings'
 
 /** Joint angles of one frame in degrees; null = not measurable in this frame. */
@@ -22,6 +31,13 @@ export interface FrameAngles {
   hip: number | null
   ankle: number | null
   shoulder: number | null
+  /** Back (trunk) angle to the horizontal; needs a level camera. */
+  back: number | null
+  /** Elbow angle, 180° = straight arm. */
+  elbow: number | null
+  /** Horizontal distance hip → wrist and vertical drop hip → wrist (positive = hands lower), in pixels. */
+  reachPx: number | null
+  dropPx: number | null
   /** Ankle position in pixels (image y pointing down); used for dead centres and checks. */
   ankleX: number | null
   ankleY: number | null
@@ -37,6 +53,10 @@ const INVALID_FRAME = {
   hip: null,
   ankle: null,
   shoulder: null,
+  back: null,
+  elbow: null,
+  reachPx: null,
+  dropPx: null,
   ankleX: null,
   ankleY: null,
   thighLength: null,
@@ -97,6 +117,7 @@ export function computeFrameAngles(frames: PoseFrame[], side: Side, width: numbe
     const shoulder = point('shoulder', i)
     const elbow = point('elbow', i)
     const foot = point('footIndex', i)
+    const wrist = point('wrist', i)
     return {
       time: f.time,
       valid: true,
@@ -104,6 +125,10 @@ export function computeFrameAngles(frames: PoseFrame[], side: Side, width: numbe
       hip: shoulder ? finite(hipAngle(shoulder, hip, knee)) : null,
       ankle: foot ? finite(anklePlantarflexion(knee, ankle, foot)) : null,
       shoulder: shoulder && elbow ? finite(shoulderAngle(hip, shoulder, elbow)) : null,
+      back: shoulder ? finite(backAngle(hip, shoulder)) : null,
+      elbow: shoulder && elbow && wrist ? finite(elbowAngle(shoulder, elbow, wrist)) : null,
+      reachPx: wrist ? Math.abs(wrist.x - hip.x) : null,
+      dropPx: wrist ? wrist.y - hip.y : null,
       ankleX: ankle.x,
       ankleY: ankle.y,
       thighLength: distance(hip, knee),
@@ -160,6 +185,12 @@ export interface CycleSummary {
   hipAtTdc: MetricSummary | null
   /** Median shoulder angle within each revolution, summarised over revolutions. */
   shoulder: MetricSummary | null
+  /** Median back angle / elbow angle within each revolution, summarised over revolutions. */
+  back: MetricSummary | null
+  elbow: MetricSummary | null
+  /** Median reach and drop (hip → wrist) in pixels over the plausible revolutions. */
+  reachPx: number | null
+  dropPx: number | null
 }
 
 function summarise(values: (number | null)[]): MetricSummary | null {
@@ -253,15 +284,20 @@ export function summariseCycles(angles: FrameAngles[]): CycleSummary {
     kneeAtBdc: summarise(revolutions.map((r) => at(r.start, 'knee'))),
     ankleAtBdc: summarise(revolutions.map((r) => at(r.start, 'ankle'))),
     hipAtTdc: summarise(revolutions.map((r) => at(r.tdc, 'hip'))),
-    shoulder: summarise(
-      revolutions.map((r) => {
-        const within = angles
-          .slice(r.start, r.end)
-          .map((a) => a.shoulder)
-          .filter((x): x is number => x !== null)
-        return within.length ? median(within) : null
-      }),
-    ),
+    shoulder: summarise(revolutions.map((r) => withinMedian(r, 'shoulder'))),
+    back: summarise(revolutions.map((r) => withinMedian(r, 'back'))),
+    elbow: summarise(revolutions.map((r) => withinMedian(r, 'elbow'))),
+    reachPx: medianOf(revolutions.map((r) => withinMedian(r, 'reachPx'))),
+    dropPx: medianOf(revolutions.map((r) => withinMedian(r, 'dropPx'))),
+  }
+
+  /** Median of an upper-body value within one revolution (it hardly changes while pedalling). */
+  function withinMedian(r: Revolution, key: 'shoulder' | 'back' | 'elbow' | 'reachPx' | 'dropPx'): number | null {
+    const within = angles
+      .slice(r.start, r.end)
+      .map((a) => a[key])
+      .filter((x): x is number => x !== null)
+    return within.length ? median(within) : null
   }
 }
 
@@ -275,7 +311,7 @@ export function rate(value: number, range: Range): Exclude<Rating, 'info'> {
 }
 
 export interface Finding {
-  id: 'knee' | 'hip' | 'ankle' | 'shoulder'
+  id: 'knee' | 'hip' | 'ankle' | 'shoulder' | 'back' | 'elbow'
   title: string
   /** Measured median ± spread, null if not measurable. */
   metric: MetricSummary | null
@@ -310,6 +346,9 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
   const ankle = summary.ankleAtBdc
   const ankleRating = ankle ? rate(ankle.median, REFERENCE.anklePlantarflexionAtBdc) : null
   const shoulder = summary.shoulder
+  const back = summary.back
+  const elbow = summary.elbow
+  const tt = bikeType === 'tt'
 
   const notMeasurable = 'Nicht messbar – die nötigen Punkte wurden zu unsicher erkannt.'
 
@@ -378,11 +417,46 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       id: 'shoulder',
       title: 'Schulterwinkel (Rumpf–Oberarm)',
       metric: shoulder,
-      reference: `ca. ${REFERENCE.shoulderAngleTarget}°`,
-      target: REFERENCE.shoulderAngleTarget,
-      rating: shoulder ? 'info' : null,
-      text: shoulder
-        ? 'Nur zur Information: Für diesen Wert ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.'
+      ...(tt
+        ? { reference: `${rangeText(REFERENCE.triShoulderAngle)} (Aero-Position)`, range: REFERENCE.triShoulderAngle }
+        : { reference: `ca. ${REFERENCE.shoulderAngleTarget}°`, target: REFERENCE.shoulderAngleTarget }),
+      rating: shoulder ? (tt ? rate(shoulder.median, REFERENCE.triShoulderAngle) : 'info') : null,
+      text: !shoulder
+        ? notMeasurable
+        : !tt
+          ? 'Nur zur Information: Für diesen Wert ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.'
+          : {
+              low: 'Deine Ellbogen liegen eher hinter der Schulter. Richtwert: die Armauflagen (Pads) etwas weiter nach vorne setzen.',
+              high: 'Deine Arme sind weit nach vorne gestreckt. Richtwert: die Armauflagen (Pads) etwas näher zum Sattel setzen.',
+              ok: 'Der Schulterwinkel liegt im Orientierungsbereich für die Aero-Position.',
+            }[rate(shoulder.median, REFERENCE.triShoulderAngle)],
+    },
+    {
+      id: 'back',
+      title: tt ? 'Rückenwinkel (Aero-Position)' : 'Rückenwinkel – Aero-Anzeiger',
+      metric: back,
+      ...(tt
+        ? { reference: `${rangeText(REFERENCE.triBackAngle)} zur Waagerechten`, range: REFERENCE.triBackAngle }
+        : { reference: 'kein Richtwert (Info)' }),
+      rating: back ? (tt ? rate(back.median, REFERENCE.triBackAngle) : 'info') : null,
+      text: !back
+        ? notMeasurable
+        : !tt
+          ? 'Winkel deines Rückens zur Waagerechten. Je flacher, desto weniger Luftwiderstand – aber desto mehr Belastung für Rücken, Nacken und Hüfte. Für dein Rad ist kein Richtwert hinterlegt; der Wert eignet sich gut zum Vergleichen zwischen Messungen.'
+          : {
+              low: 'Dein Rücken ist sehr flach – sehr aerodynamisch, aber anstrengend. Prüfe, ob du die Position über die ganze Distanz halten kannst; sonst die Armauflagen etwas höher setzen.',
+              high: 'Dein Rücken ist steiler als der Orientierungsbereich. Aerodynamisch wäre mehr drin: die Armauflagen schrittweise tiefer setzen und prüfen, ob du die Position gut halten kannst.',
+              ok: 'Dein Rückenwinkel liegt im Orientierungsbereich für Triathlon und Zeitfahren.',
+            }[rate(back.median, REFERENCE.triBackAngle)],
+    },
+    {
+      id: 'elbow',
+      title: 'Ellbogenwinkel',
+      metric: elbow,
+      reference: 'kein Richtwert (Info)',
+      rating: elbow ? 'info' : null,
+      text: elbow
+        ? 'Winkel zwischen Ober- und Unterarm (180° = gestreckter Arm). Leicht gebeugte Arme federn Stöße ab; der Wert ist hier nur zur Information.'
         : notMeasurable,
     },
   ]

@@ -32,10 +32,11 @@ export function useModelSetting(): [ModelVariant, (model: ModelVariant) => void]
   return [model, setModel]
 }
 
-export type BikeType = 'road' | 'gravel' | 'trekking' | 'mtb' | 'other'
+export type BikeType = 'road' | 'tt' | 'gravel' | 'trekking' | 'mtb' | 'other'
 
 export const BIKE_TYPES: Record<BikeType, string> = {
   road: 'Rennrad',
+  tt: 'Triathlon / Zeitfahren',
   gravel: 'Gravel',
   trekking: 'Trekking / City',
   mtb: 'Mountainbike',

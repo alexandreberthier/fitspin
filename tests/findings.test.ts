@@ -21,6 +21,10 @@ function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
     ankleAtBdc: metric(10),
     hipAtTdc: metric(60),
     shoulder: metric(88),
+    back: metric(40),
+    elbow: metric(155),
+    reachPx: null,
+    dropPx: null,
     ...overrides,
   }
 }
@@ -45,7 +49,11 @@ describe('buildFindings', () => {
 
   it('rates all values in range as ok', () => {
     const findings = buildFindings(summary(), 'road')
-    expect(findings.filter((f) => f.id !== 'shoulder').every((f) => f.rating === 'ok')).toBe(true)
+    const rated = findings.filter((f) => ['knee', 'hip', 'ankle'].includes(f.id))
+    expect(rated.every((f) => f.rating === 'ok')).toBe(true)
+    // back and elbow have no reference for road bikes: information only
+    expect(findings.find((f) => f.id === 'back')!.rating).toBe('info')
+    expect(findings.find((f) => f.id === 'elbow')!.rating).toBe('info')
   })
 
   it('suggests a lower saddle when the knee is too straight at BDC', () => {
@@ -87,3 +95,21 @@ describe('buildFindings', () => {
     expect(f.text).toContain('Nicht messbar')
   })
 })
+
+describe('triathlon / time-trial bikes', () => {
+  const tt = (s: CycleSummary, id: string) => buildFindings(s, 'tt').find((f) => f.id === id)!
+
+  it('rates back and shoulder angle against the aero ranges, hip only as information', () => {
+    const s = summary({ back: metric(15), shoulder: metric(85), hipAtTdc: metric(45) })
+    expect(tt(s, 'back').rating).toBe('ok')
+    expect(tt(s, 'shoulder').rating).toBe('ok')
+    expect(tt(s, 'hip').rating).toBe('info')
+  })
+
+  it('suggests lower arm pads for a steep back and pad position changes for the shoulder', () => {
+    expect(tt(summary({ back: metric(28) }), 'back').text).toContain('tiefer')
+    expect(tt(summary({ shoulder: metric(100) }), 'shoulder').text).toContain('näher')
+    expect(tt(summary({ shoulder: metric(70) }), 'shoulder').text).toContain('nach vorne')
+  })
+})
+
