@@ -33,7 +33,7 @@ src/
   config.ts         # ALLE Richtwerte und Schwellen zentral, mit Quellenkommentar
   components/       # UI: Upload, Videoplayer mit Skelett-Overlay (Canvas), Diagramme, Bericht
   pages/            # Seiten: Landingpage, Analyse-Ablauf
-  live/             # Live-Modus: Handy als Kamera (WebRTC, Vermittlung über den Dev-Server), Wasserwaage
+  live/             # Live-Modus: Handy als Kamera (WebRTC, Vermittlung über Trystero/Nostr), Wasserwaage
   router.ts         # einfache Navigation über die Adresse (#/analyse)
   App.tsx
 public/models/
@@ -106,8 +106,9 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Ausrichtungs-Check, neuer Bericht, QR-Code fürs Handy (`npm run dev:handy`).
 - Live-Modus und Handy-Weg nur mit simulierter Kamera bzw. simulierter WLAN-Adresse getestet – Test mit echter
   Kamera/echtem Handy steht aus.
-- Handy als Kamera für den PC (QR-Code, WebRTC) funktioniert nur mit dem Dev-Server (Vermittlung). Für die
-  Veröffentlichung als statische Website muss dafür noch eine Lösung gefunden werden (offen).
+- Handy als Kamera für den PC (QR-Code, WebRTC): Vermittlung über Trystero (öffentliche Nostr-Relays,
+  verschlüsselt, kein Konto), funktioniert lokal und online. Abhängigkeit `trystero` begründet: ersetzt die eigene
+  Vermittlung im Dev-Server, die statisch gehostet nicht möglich war; wird nur bei Bedarf geladen. Kein TURN.
 - „Dein Rad“ (Radtyp, Kurbellänge, Sattelhöhe) umgesetzt: Hüftwinkel nur beim Rennrad bewertet; mm-Schätzung
   Sattel (Maßstab = Kurbellänge) und grobe Schätzung Lenker; Einstell-Anleitungen. Kurbellänge: keine Empfehlung
   (keine validierte Fitting-Regel gefunden), nur Hintergrund-Info mit Quellen.
@@ -122,6 +123,6 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Bildschirm bleibt während der Auswertung an.
 - Ablauf-Seiten so breit wie die Startseite; am PC Spalten (Bericht mit mitlaufendem Video rechts).
 - Test-Hosting: GitHub-Repo + Vercel (baut automatisch bei Push auf `main`). Modelle liegen dafür im Repo.
-  Seite per robots-Meta/robots.txt für Suchmaschinen gesperrt (Test-Phase). Online fehlt nur „Handy als Kamera
-  für den PC“ (automatisch ausgeblendet). Produktions-Build lokal als statische Seite getestet (01.12.2026).
+  Seite per robots-Meta/robots.txt für Suchmaschinen gesperrt (Test-Phase). Produktions-Build lokal als statische
+  Seite getestet, inkl. Handy als Kamera über öffentliche Relays (01.12.2026).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

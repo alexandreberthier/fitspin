@@ -15,8 +15,8 @@ import { STATUS } from '../lib/status'
 import { upperReference } from '../lib/references'
 import { beep, createAudio } from '../lib/sound'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
-import { startViewer, type LinkStatus } from '../live/phoneLink'
-import { createRoomId, signalingAvailable } from '../live/signaling'
+import { createRoomId, phoneLinkSupported, type LinkStatus } from '../live/phoneRoom'
+import { isPrivateNetworkUrl } from '../lib/network'
 import { usePhoneUrl } from '../live/usePhoneUrl'
 import {
   cameraSupport,
@@ -71,7 +71,7 @@ function saveCameraId(id: string | undefined) {
 export function LivePage({ bikeType, onRecorded }: Props) {
   const support = cameraSupport()
   const desktop = !isMobileDevice()
-  const phoneOption = desktop && signalingAvailable()
+  const phoneOption = desktop && phoneLinkSupported()
 
   const [phase, setPhase] = useState<Phase>('intro')
   const [source, setSource] = useState<Source>('local')
@@ -93,6 +93,8 @@ export function LivePage({ bikeType, onRecorded }: Props) {
   const streamRef = useRef<MediaStream | null>(null)
   const landmarkerRef = useRef<PoseLandmarker | null>(null)
   const loopIdRef = useRef(0)
+  /** Room of the current phone pairing; null = none (cancels a pairing that is still loading). */
+  const phoneRoomRef = useRef<string | null>(null)
   const historyRef = useRef<AlignmentStatus[]>([])
   const lastTimestampRef = useRef(0)
   const lastUiUpdateRef = useRef(0)
@@ -128,6 +130,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
   useEffect(
     () => () => {
       loopIdRef.current++
+      phoneRoomRef.current = null
       window.clearInterval(timerRef.current)
       void recordingRef.current?.stop()
       stopStream(streamRef.current)
@@ -268,6 +271,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     streamRef.current = null
     stopViewerRef.current?.()
     stopViewerRef.current = null
+    phoneRoomRef.current = null
     setError(e instanceof UserFacingError ? e.message : fallback)
     setPhase('intro')
   }
@@ -309,21 +313,30 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     setSource('phone')
     setLevel(null)
     const id = createRoomId()
+    phoneRoomRef.current = id
     setRoom(id)
+    setLinkStatus('waiting')
     setPhase('phone-waiting')
     stopViewerRef.current?.()
-    stopViewerRef.current = startViewer(id, {
-      onStatus: (status) => {
-        setLinkStatus(status)
-        if (status === 'disconnected' && phaseRef.current !== 'phone-waiting') {
-          fail(null, 'Die Verbindung zum Handy wurde getrennt. Starte die Verbindung neu.')
-        }
-      },
-      onLevel: setLevel,
-      onStream: (stream) => {
-        attachStream(stream).catch((e) => fail(e, 'Das Handybild konnte nicht angezeigt werden.'))
-      },
-    })
+    stopViewerRef.current = null
+    // The WebRTC part (Trystero) is only loaded when this feature is used.
+    import('../live/phoneLink')
+      .then(({ startViewer }) => {
+        if (phoneRoomRef.current !== id) return // cancelled or replaced meanwhile
+        stopViewerRef.current = startViewer(id, {
+          onStatus: (status) => {
+            setLinkStatus(status)
+            if ((status === 'disconnected' || status === 'failed') && phaseRef.current !== 'phone-waiting') {
+              fail(null, 'Die Verbindung zum Handy wurde getrennt. Starte die Verbindung neu.')
+            }
+          },
+          onLevel: setLevel,
+          onStream: (stream) => {
+            attachStream(stream).catch((e) => fail(e, 'Das Handybild konnte nicht angezeigt werden.'))
+          },
+        })
+      })
+      .catch((e) => fail(e, 'Die Verbindung zum Handy konnte nicht vorbereitet werden.'))
   }
 
   const turnOff = () => {
@@ -332,6 +345,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     streamRef.current = null
     stopViewerRef.current?.()
     stopViewerRef.current = null
+    phoneRoomRef.current = null
     releaseWakeLockRef.current()
     setChecks(NO_CHECKS)
     setRejected(null)
@@ -344,6 +358,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     streamRef.current = null
     stopViewerRef.current?.()
     stopViewerRef.current = null
+    phoneRoomRef.current = null
   }
 
   const finishRecording = async () => {
@@ -518,7 +533,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
                   <PhoneIcon />
                   <span className="mt-4 font-display text-xl font-bold tracking-tight">Handy als Kamera</span>
                   <span className="mt-1 text-sm text-ink/80">
-                    Das Handy filmt, Bild und Auswertung siehst du hier am PC. Verbindung per QR-Code im WLAN.
+                    Das Handy filmt, Bild und Auswertung siehst du hier am PC. Verbindung per QR-Code.
                   </span>
                 </button>
               )}
@@ -765,9 +780,18 @@ export function LivePage({ bikeType, onRecorded }: Props) {
   )
 }
 
+/** After this long without a phone, tips for a failing connection are shown. */
+const PHONE_HELP_AFTER_MS = 30_000
+
 /** QR code for the phone and connection status while waiting. */
 function PhoneWaiting({ room, status, onCancel }: { room: string; status: LinkStatus; onCancel: () => void }) {
   const url = usePhoneUrl(`${href('camera')}?raum=${room}`)
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), PHONE_HELP_AFTER_MS)
+    return () => window.clearTimeout(timer)
+  }, [room])
+  const sameWifiRequired = url.kind === 'ready' && isPrivateNetworkUrl(url.url)
   return (
     <section className="grid gap-6 rounded-[2rem] bg-white/70 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
       <PhoneQr state={url} className="h-52 w-52" />
@@ -775,7 +799,11 @@ function PhoneWaiting({ room, status, onCancel }: { room: string; status: LinkSt
         <h2 className="font-display text-2xl font-bold tracking-tight">Handy verbinden</h2>
         {url.kind === 'ready' && (
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
-            <li>Handy ins selbe WLAN wie diesen PC.</li>
+            <li>
+              {sameWifiRequired
+                ? 'Handy ins selbe WLAN wie diesen PC.'
+                : 'Am besten ist das Handy im selben WLAN wie dieser PC – das Bild kommt dann schneller und stabiler an.'}
+            </li>
             <li>QR-Code mit der Handy-Kamera scannen.</li>
             <li>Am Handy „Kamera starten und verbinden“ tippen.</li>
           </ol>
@@ -785,7 +813,25 @@ function PhoneWaiting({ room, status, onCancel }: { room: string; status: LinkSt
           <span
             className={`h-2.5 w-2.5 rounded-full ${status === 'connecting' ? 'animate-pulse bg-brand' : 'bg-line'}`}
           />
-          {status === 'connecting' ? 'Verbinde mit dem Handy …' : 'Warte auf das Handy …'}
+          {status === 'connecting'
+            ? 'Verbinde mit dem Handy …'
+            : status === 'failed'
+              ? 'Die Verbindung kam nicht zustande.'
+              : 'Warte auf das Handy …'}
+        </p>
+        {(status === 'failed' || (slow && status === 'waiting')) && (
+          <div className="mt-3 rounded-2xl bg-sun-soft p-4 text-sm">
+            <p className="font-semibold">Klappt die Verbindung nicht?</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>Am Handy „Kamera starten und verbinden“ getippt und die Seite offen gelassen?</li>
+              <li>Gäste- und Firmen-WLANs sowie manche VPNs blockieren direkte Verbindungen zwischen Geräten – dann ein anderes WLAN oder den Handy-Hotspot probieren.</li>
+              <li>Oder ohne PC: QR-Code unter „Analyse starten“ scannen und alles direkt am Handy machen.</li>
+            </ul>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-ink-soft">
+          Für den Verbindungsaufbau tauschen Handy und PC kurz verschlüsselte Verbindungsdaten über öffentliche
+          Vermittlungsserver aus. Das Video selbst geht direkt vom Handy zum PC – nicht über einen Server.
         </p>
         <button type="button" onClick={onCancel} className="btn btn-secondary mt-4 h-11">
           Abbrechen

@@ -1,40 +1,30 @@
-// Direct video link phone → desktop (WebRTC). The video flows between the two
-// devices in the local network; the dev server only relays the set-up messages.
+// Direct video link phone → desktop (WebRTC). The video flows directly between the two
+// devices. To find each other they use Trystero: short set-up messages go through several
+// public Nostr relays in parallel, encrypted with the room id as password – the relays only
+// see a hashed room topic and ciphertext. This works the same locally and on a static host.
+// Trystero's default STUN servers (Google, Cloudflare) help when phone and PC are not in the
+// same Wi-Fi; there is no TURN relay, so networks that block direct connections can't be used.
+// Load this module with `import()` only when the feature is used (Trystero is ~50 KB).
+import { joinRoom, type Room } from 'trystero'
 import { LIVE } from '../config'
 import type { Level } from '../lib/level'
-import { joinRoom, type SignalMessage } from './signaling'
+import type { LinkStatus } from './phoneRoom'
 
-/** No STUN/TURN servers: only local-network connections, nothing leaves the home network. */
-const RTC_CONFIG: RTCConfiguration = { iceServers: [] }
+/** Namespace of this feature on the relays (part of the hashed topic). */
+const APP_ID = 'fitspin-phone-camera-v1'
 
-export type LinkStatus = 'waiting' | 'connecting' | 'connected' | 'disconnected'
-
-/** Collects ICE candidates that arrive before the remote description is set. */
-function candidateBuffer(pc: () => RTCPeerConnection | null) {
-  let pending: RTCIceCandidateInit[] = []
-  return {
-    async add(candidate: RTCIceCandidateInit) {
-      const conn = pc()
-      if (conn?.remoteDescription) await conn.addIceCandidate(candidate).catch(() => {})
-      else pending.push(candidate)
-    },
-    async flush() {
-      const conn = pc()
-      if (!conn) return
-      for (const candidate of pending) await conn.addIceCandidate(candidate).catch(() => {})
-      pending = []
-    },
-    clear() {
-      pending = []
-    },
-  }
-}
-
-function watchState(pc: RTCPeerConnection, onStatus: (status: LinkStatus) => void) {
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'connected') onStatus('connected')
-    else if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) onStatus('disconnected')
-  }
+function openRoom(roomId: string, onStatus: (status: LinkStatus) => void): Room {
+  const room = joinRoom(
+    // Two devices per pairing; no identity is stored in the browser.
+    { appId: APP_ID, password: roomId, maxUsers: 2, identity: 'none' },
+    roomId,
+  )
+  room.onError((error) => {
+    console.warn('[phoneLink]', error.code, error.message)
+    // Relays unreachable or no direct connection possible (e.g. guest/company Wi-Fi).
+    if (error.code === 'relay-failed' || error.code === 'peer-connect-failed') onStatus('failed')
+  })
+  return room
 }
 
 export interface ViewerCallbacks {
@@ -43,60 +33,19 @@ export interface ViewerCallbacks {
   onStatus: (status: LinkStatus) => void
 }
 
-/** Desktop side: waits for the phone in `room` and receives its video. Returns a stop function. */
-export function startViewer(room: string, callbacks: ViewerCallbacks): () => void {
-  let pc: RTCPeerConnection | null = null
-  const candidates = candidateBuffer(() => pc)
-
-  const handle = async (message: SignalMessage) => {
-    switch (message.type) {
-      case 'hello':
-        channel.send({ type: 'ready' })
-        break
-      case 'offer': {
-        pc?.close()
-        candidates.clear()
-        const conn = new RTCPeerConnection(RTC_CONFIG)
-        pc = conn
-        callbacks.onStatus('connecting')
-        watchState(conn, callbacks.onStatus)
-        conn.ontrack = (event) => callbacks.onStream(event.streams[0] ?? new MediaStream([event.track]))
-        conn.onicecandidate = (event) => event.candidate && channel.send({ type: 'ice', candidate: event.candidate.toJSON() })
-        conn.ondatachannel = (event) => {
-          event.channel.onmessage = (m) => {
-            try {
-              callbacks.onLevel(JSON.parse(String(m.data)) as Level | null)
-            } catch {
-              // ignore malformed sensor messages
-            }
-          }
-        }
-        if (!message.sdp) return
-        await conn.setRemoteDescription(message.sdp)
-        await candidates.flush()
-        await conn.setLocalDescription(await conn.createAnswer())
-        if (conn.localDescription) channel.send({ type: 'answer', sdp: conn.localDescription.toJSON() })
-        break
-      }
-      case 'ice':
-        if (message.candidate) await candidates.add(message.candidate)
-        break
-      case 'bye':
-        pc?.close()
-        pc = null
-        callbacks.onStatus('disconnected')
-        break
-    }
-  }
-
-  const channel = joinRoom(room, 'viewer', (message) => void handle(message))
-  channel.send({ type: 'ready' }) // in case the phone is already waiting
+/** Desktop side: waits for the phone in `roomId` and receives its video. Returns a stop function. */
+export function startViewer(roomId: string, callbacks: ViewerCallbacks): () => void {
+  const room = openRoom(roomId, callbacks.onStatus)
+  const level = room.makeAction<Level | null>('level')
   callbacks.onStatus('waiting')
-  return () => {
-    channel.leave()
-    pc?.close()
-    pc = null
-  }
+  room.onPeerJoin(() => callbacks.onStatus('connecting'))
+  room.onPeerStream((stream) => {
+    callbacks.onStatus('connected')
+    callbacks.onStream(stream)
+  })
+  room.onPeerLeave(() => callbacks.onStatus('disconnected'))
+  level.onMessage((reading) => callbacks.onLevel(reading))
+  return () => void room.leave()
 }
 
 export interface CameraLink {
@@ -107,86 +56,60 @@ export interface CameraLink {
   stop: () => void
 }
 
-/** Phone side: offers its camera stream to the desktop waiting in `room`. */
-export function startCameraSender(
-  room: string,
-  stream: MediaStream,
-  onStatus: (status: LinkStatus) => void,
-): CameraLink {
-  let pc: RTCPeerConnection | null = null
-  let sensors: RTCDataChannel | null = null
-  let videoSender: RTCRtpSender | null = null
-  const candidates = candidateBuffer(() => pc)
+/** Phone side: sends its camera stream to the desktop waiting in `roomId`. */
+export function startCameraSender(roomId: string, stream: MediaStream, onStatus: (status: LinkStatus) => void): CameraLink {
+  const room = openRoom(roomId, onStatus)
+  const level = room.makeAction<Level | null>('level')
+  let current = stream
+  /** Latest spirit-level reading, re-sent as soon as a desktop connects. */
+  let lastLevel: Level | null = null
 
-  const connect = async () => {
-    pc?.close()
-    candidates.clear()
-    const conn = new RTCPeerConnection(RTC_CONFIG)
-    pc = conn
-    onStatus('connecting')
-    watchState(conn, onStatus)
-    sensors = conn.createDataChannel('sensors')
-    for (const track of stream.getTracks()) {
-      const sender = conn.addTrack(track, stream)
-      if (track.kind === 'video') videoSender = sender
-    }
-    conn.onicecandidate = (event) => event.candidate && channel.send({ type: 'ice', candidate: event.candidate.toJSON() })
-    await conn.setLocalDescription(await conn.createOffer())
-    if (conn.localDescription) channel.send({ type: 'offer', sdp: conn.localDescription.toJSON() })
-  }
-
-  /** Local network has plenty of bandwidth: allow a high bitrate and keep the resolution. */
-  const tuneQuality = async () => {
-    if (!videoSender) return
+  /** Plenty of bandwidth in a home network: allow a high bitrate and keep the resolution. */
+  const tuneQuality = async (peerId: string) => {
+    const sender = room
+      .getPeers()
+      [peerId]?.connection?.getSenders()
+      .find((s) => s.track?.kind === 'video')
+    if (!sender) return
     try {
-      const params = videoSender.getParameters()
+      const params = sender.getParameters()
       params.encodings = params.encodings?.length ? params.encodings : [{}]
       params.encodings[0].maxBitrate = LIVE.phoneStreamBitrate
       params.degradationPreference = 'maintain-resolution'
-      await videoSender.setParameters(params)
+      await sender.setParameters(params)
     } catch {
       // not supported by every browser – the default quality is used then
     }
   }
 
-  const handle = async (message: SignalMessage) => {
-    switch (message.type) {
-      case 'ready':
-        await connect()
-        break
-      case 'answer':
-        if (pc && message.sdp) {
-          await pc.setRemoteDescription(message.sdp)
-          await candidates.flush()
-          await tuneQuality()
-        }
-        break
-      case 'ice':
-        if (message.candidate) await candidates.add(message.candidate)
-        break
-      case 'bye':
-        pc?.close()
-        pc = null
-        onStatus('waiting')
-        break
-    }
-  }
-
-  const channel = joinRoom(room, 'camera', (message) => void handle(message))
-  channel.send({ type: 'hello' })
   onStatus('waiting')
+  room.onPeerJoin(({ peerId }) => {
+    onStatus('connecting')
+    room
+      .addStream(current, { target: peerId })
+      .then(async () => {
+        onStatus('connected')
+        level.send(lastLevel, { target: peerId }).catch(() => {})
+        await tuneQuality(peerId)
+      })
+      .catch((error) => {
+        console.warn('[phoneLink] sending the camera failed', error)
+        onStatus('failed')
+      })
+  })
+  room.onPeerLeave(() => onStatus('waiting'))
 
   return {
-    sendLevel: (level) => {
-      if (sensors?.readyState === 'open') sensors.send(JSON.stringify(level))
+    sendLevel: (reading) => {
+      lastLevel = reading
+      if (Object.keys(room.getPeers()).length > 0) level.send(reading).catch(() => {})
     },
     replaceVideoTrack: async (track) => {
-      await videoSender?.replaceTrack(track)
+      const old = current.getVideoTracks()[0]
+      if (old && Object.keys(room.getPeers()).length > 0) await room.replaceTrack(old, track)
+      // Later (re)connections get the new camera.
+      current = new MediaStream([track])
     },
-    stop: () => {
-      channel.leave()
-      pc?.close()
-      pc = null
-    },
+    stop: () => void room.leave(),
   }
 }

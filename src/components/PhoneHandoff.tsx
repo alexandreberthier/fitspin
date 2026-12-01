@@ -1,3 +1,4 @@
+import { isPrivateNetworkUrl } from '../lib/network'
 import { usePhoneUrl, type PhoneUrlState } from '../live/usePhoneUrl'
 import { href } from '../router'
 import { QrCode } from './QrCode'
@@ -61,8 +62,8 @@ export function PhoneHandoff() {
         <h2 className="font-display text-2xl font-bold tracking-tight">Lieber alles am Handy?</h2>
         {state.kind === 'ready' && (
           <p className="mt-2 text-ink-soft">
-            Scanne den Code mit der Handy-Kamera – Aufnahme und Auswertung laufen dann komplett am Handy. Handy und PC
-            müssen im selben WLAN sein.
+            Scanne den Code mit der Handy-Kamera – Aufnahme und Auswertung laufen dann komplett am Handy.
+            {isPrivateNetworkUrl(state.url) && ' Handy und PC müssen dafür im selben WLAN sein.'}
           </p>
         )}
         <PhoneQrHelp state={state} />

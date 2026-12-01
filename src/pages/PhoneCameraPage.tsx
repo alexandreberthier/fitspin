@@ -4,8 +4,8 @@ import { IconCheck, IconRecord, IconSwitch } from '../components/icons'
 import { Logo } from '../components/Logo'
 import { isLevel, type Level } from '../lib/level'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
-import { startCameraSender, type CameraLink, type LinkStatus } from '../live/phoneLink'
-import { signalingAvailable } from '../live/signaling'
+import type { CameraLink } from '../live/phoneLink'
+import { phoneLinkSupported, type LinkStatus } from '../live/phoneRoom'
 import { cameraSupport, keepScreenOn, stopStream } from '../pose/camera'
 import { UserFacingError } from '../pose/errors'
 import { hashParam } from '../router'
@@ -15,6 +15,7 @@ const STATUS_TEXT: Record<LinkStatus, string> = {
   connecting: 'Verbinde …',
   connected: 'Verbunden – das Bild ist am PC zu sehen',
   disconnected: 'Verbindung getrennt',
+  failed: 'Keine Verbindung zum PC',
 }
 
 /** Opens the phone camera; facing 'environment' = rear camera. */
@@ -67,6 +68,8 @@ export function PhoneCameraPage() {
         video.srcObject = stream
         await video.play().catch(() => {})
       }
+      // The WebRTC part (Trystero) is only loaded when this feature is used.
+      const { startCameraSender } = await import('../live/phoneLink')
       linkRef.current = startCameraSender(room, stream, setStatus)
       setRunning(true)
       cleanupRef.current.push(await keepScreenOn())
@@ -109,15 +112,13 @@ export function PhoneCameraPage() {
         <span className="text-ink-soft">· Handy als Kamera</span>
       </header>
 
-      {!room || cameraSupport() !== 'ok' || !signalingAvailable() ? (
+      {!room || cameraSupport() !== 'ok' || !phoneLinkSupported() ? (
         <p role="alert" className="rounded-2xl bg-brand-soft p-5">
           {!room
             ? 'Dieser Link ist unvollständig. Scanne den QR-Code am PC bitte erneut.'
             : cameraSupport() === 'insecure'
               ? 'Die Kamera braucht eine sichere Verbindung (HTTPS). Starte die App am PC mit „npm.cmd run dev:handy“.'
-              : !signalingAvailable()
-                ? 'Diese Funktion gibt es nur, solange die App am PC mit „npm.cmd run dev:handy“ läuft.'
-                : 'Dieser Browser kann die Kamera nicht verwenden.'}
+              : 'Dieser Browser kann die Kamera nicht verwenden oder übertragen.'}
         </p>
       ) : (
         <>
@@ -175,6 +176,12 @@ export function PhoneCameraPage() {
                 <IconSwitch className="h-5 w-5" />
                 {facing === 'environment' ? 'Zur Frontkamera wechseln' : 'Zur Rückkamera wechseln'}
               </button>
+              {status === 'failed' && (
+                <p role="alert" className="rounded-2xl bg-sun-soft p-4 text-sm">
+                  Die Verbindung zum PC kam nicht zustande. Gäste- und Firmen-WLANs sowie manche VPNs blockieren
+                  direkte Verbindungen zwischen Geräten – probier ein anderes WLAN oder den Handy-Hotspot.
+                </p>
+              )}
               <p className="text-sm text-ink-soft">Lass diese Seite geöffnet und das Display an, solange du filmst.</p>
             </>
           )}

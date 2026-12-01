@@ -27,6 +27,17 @@ export function pickLanUrl(urls: string[]): string | null {
   return candidates[0]?.origin ?? null
 }
 
+/** True if the URL points into the local network (private IPv4 or .local) – a phone must be in the same Wi-Fi. */
+export function isPrivateNetworkUrl(url: string): boolean {
+  let host: string
+  try {
+    host = new URL(url).hostname
+  } catch {
+    return false
+  }
+  return rank(host) < 3 || host.endsWith('.local')
+}
+
 /** True if the page is opened on this computer only (not reachable by a phone). */
 export function isLocalHost(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1'

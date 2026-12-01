@@ -60,7 +60,7 @@ const FAQ = [
   },
   {
     q: 'Wo bleibt mein Video?',
-    a: 'Auf deinem Gerät. Die komplette Auswertung läuft im Browser, nichts wird hochgeladen. Filmst du mit dem Handy für den PC, geht das Bild direkt über dein WLAN vom Handy zum PC.',
+    a: 'Auf deinem Gerät. Die komplette Auswertung läuft im Browser, nichts wird hochgeladen. Filmst du mit dem Handy für den PC, geht das Bild direkt vom Handy zum PC – nur für den Verbindungsaufbau tauschen die Geräte kurz verschlüsselte Verbindungsdaten über öffentliche Vermittlungsserver aus.',
   },
   {
     q: 'Handy oder Webcam?',
@@ -205,8 +205,8 @@ export function LandingPage() {
                 Dein Video bleibt bei dir.
               </h2>
               <p className="mt-4 max-w-md text-cream/80">
-                Die ganze Auswertung passiert in deinem Browser. Es gibt keinen Server, an den etwas geschickt
-                wird – nicht mal wir sehen dein Video.
+                Die ganze Auswertung passiert in deinem Browser. Es gibt keinen Server, an den dein Video
+                geschickt wird – nicht mal wir sehen es.
               </p>
             </div>
             <ul className="flex flex-col gap-3 md:justify-self-end">

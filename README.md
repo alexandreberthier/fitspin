@@ -36,8 +36,6 @@ Hinweise für die Test-Phase:
 
 - Die Seite ist für Suchmaschinen gesperrt (`robots`-Meta-Tag in `index.html` und `public/robots.txt`).
   Vor einer öffentlichen Veröffentlichung entfernen.
-- „Handy als Kamera für den PC“ gibt es online nicht (braucht den Entwicklungsserver) und wird automatisch
-  ausgeblendet. Alles andere – Webcam, Handy-Kamera direkt, Video-Upload – funktioniert.
 - Beim ersten Aufruf lädt die App ca. 30–50 MB (Modelle + Erkennung); am Handy besser im WLAN.
 
 ## Lizenzen von Drittanbietern
@@ -55,8 +53,17 @@ Hinweise für die Test-Phase:
 ### Handy als Kamera für den PC
 
 Im Live-Modus am PC „Handy als Kamera“ wählen und den QR-Code scannen: Das Handy filmt, Bild und Auswertung
-laufen am PC. Das Video geht direkt im WLAN vom Handy zum PC; der Entwicklungsserver vermittelt nur die Verbindung.
-Funktioniert deshalb nur mit `npm run dev:handy`.
+laufen am PC. Funktioniert lokal und online gleich.
+
+- Das Video geht direkt vom Handy zum PC (WebRTC), nicht über einen Server.
+- Zum Finden nutzen die Geräte die Bibliothek [Trystero](https://github.com/dmotz/trystero) (MIT): kurze
+  Verbindungsdaten laufen über mehrere öffentliche Nostr-Relays gleichzeitig, verschlüsselt (AES-GCM, Raum-ID als
+  Passwort) – die Relays sehen nur einen gehashten Raumnamen und verschlüsselte Daten.
+- STUN-Server von Google und Cloudflare (Trystero-Standard) helfen, wenn Handy und PC nicht im selben WLAN sind.
+  Es gibt keinen TURN-Server: Netze, die direkte Verbindungen blockieren (Gäste-/Firmen-WLAN, manche VPNs),
+  funktionieren nicht – die App zeigt dann Tipps.
+- Trystero wird erst geladen, wenn die Funktion genutzt wird (eigenes Paket, ca. 54 KB komprimiert).
+- Für die spätere Datenschutzerklärung: Relays und STUN-Server sehen beim Verbindungsaufbau die IP-Adressen.
 
 ## Ablauf der Analyse
 
