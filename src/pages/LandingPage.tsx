@@ -49,18 +49,30 @@ const MEASUREMENTS = [
   },
 ]
 
-const NOTES = [
+const FAQ = [
   {
-    title: 'Es ist eine 2D-Messung.',
-    text: 'Wie genau sie ist, hängt von der Kamera ab: genau seitlich und auf Tretlagerhöhe filmen.',
+    q: 'Brauche ich eine Rolle?',
+    a: 'Ja. Auf der Rolle trittst du gleichmäßig und die Kamera steht fest – nur so lassen sich die Winkel über viele Kurbelumdrehungen vergleichen. Ein einfacher Rollentrainer reicht völlig.',
   },
   {
-    title: 'Richtwerte, keine Diagnose.',
-    text: 'Die Hinweise sind Orientierung für Hobby-Radfahrer, keine medizinische Aussage.',
+    q: 'Wie genau ist das?',
+    a: 'Die App misst in 2D aus dem Video und mittelt über viele Umdrehungen. Am genauesten wird es, wenn die Kamera genau seitlich, gerade und auf Höhe des Tretlagers steht – die App prüft das live mit. Die Ergebnisse sind Richtwerte für Hobby-Radfahrer, keine medizinische Aussage.',
   },
   {
-    title: 'Tut etwas weh?',
-    text: 'Dann lass dich von einem professionellen Bike-Fitter beraten.',
+    q: 'Wo bleibt mein Video?',
+    a: 'Auf deinem Gerät. Die komplette Auswertung läuft im Browser, nichts wird hochgeladen. Filmst du mit dem Handy für den PC, geht das Bild direkt über dein WLAN vom Handy zum PC.',
+  },
+  {
+    q: 'Handy oder Webcam?',
+    a: 'Beides geht. Die Handykamera ist meist besser – und per QR-Code siehst du ihr Bild trotzdem groß am PC.',
+  },
+  {
+    q: 'Geht das auch mit Triathlon- oder Zeitfahrrad?',
+    a: 'Ja. Wähle unter „Dein Rad“ den Radtyp – dann bewertet die App Rücken- und Schulterwinkel in der Aero-Position und zeigt dir Hinweise zu den Armauflagen.',
+  },
+  {
+    q: 'Was mache ich mit dem Ergebnis?',
+    a: 'Du bekommst konkrete Schritte, z. B. „Sattel ca. 4–8 mm höher“, mit Anleitung zum Selbsteinstellen. Danach einfach neu messen. Wenn etwas wehtut, lass dich von einem professionellen Bike-Fitter beraten.',
   },
 ]
 
@@ -210,15 +222,28 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Limits */}
-        <section className="mx-auto max-w-6xl px-5 py-16 md:py-24">
-          <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Ehrlich gesagt</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {NOTES.map(({ title, text }) => (
-              <div key={title} className="border-t-2 border-ink pt-5">
-                <h3 className="font-display text-xl font-bold tracking-tight">{title}</h3>
-                <p className="mt-2 text-ink-soft">{text}</p>
-              </div>
+        {/* FAQ */}
+        <section className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-[0.8fr_1.2fr] md:py-24">
+          <div>
+            <h2 className="font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">Häufige Fragen</h2>
+            <p className="mt-4 max-w-sm text-ink-soft">Kurz und ehrlich beantwortet – bevor du dein Rad auf die Rolle stellst.</p>
+          </div>
+          <div className="flex flex-col gap-3">
+            {FAQ.map(({ q, a }) => (
+              <details key={q} className="group rounded-[1.5rem] bg-white/80 p-5 open:bg-white">
+                <summary className="cursor-pointer list-none font-display text-lg font-bold tracking-tight">
+                  <span className="flex items-center justify-between gap-4">
+                    {q}
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peach text-xl transition group-open:rotate-45"
+                      aria-hidden="true"
+                    >
+                      +
+                    </span>
+                  </span>
+                </summary>
+                <p className="mt-3 text-ink-soft">{a}</p>
+              </details>
             ))}
           </div>
         </section>
