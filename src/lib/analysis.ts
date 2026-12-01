@@ -1,4 +1,4 @@
-import { ANALYSIS } from '../config'
+import { ANALYSIS, REFERENCE, type Range } from '../config'
 import { JOINTS, LANDMARK_INDEX, type Joint, type PoseFrame, type Side } from '../pose/landmarks'
 import {
   buildRevolutions,
@@ -161,4 +161,112 @@ export function summariseCycles(angles: FrameAngles[]): CycleSummary {
       }),
     ),
   }
+}
+
+export type Rating = 'low' | 'ok' | 'high' | 'info'
+
+/** Compares a value with a reference range (bounds inclusive). */
+export function rate(value: number, range: Range): Exclude<Rating, 'info'> {
+  if (value < range.min) return 'low'
+  if (value > range.max) return 'high'
+  return 'ok'
+}
+
+export interface Finding {
+  id: 'knee' | 'hip' | 'ankle' | 'shoulder'
+  title: string
+  /** Measured median ± spread, null if not measurable. */
+  metric: MetricSummary | null
+  /** Reference shown to the user, e.g. "33–43°". */
+  reference: string
+  rating: Rating | null
+  /** Plain-language explanation and suggestion (always phrased as a guideline). */
+  text: string
+}
+
+const rangeText = (r: Range) => `${r.min}–${r.max}°`
+
+/**
+ * Turns the cycle summary into findings with plain-language suggestions.
+ * Returns an empty list if there are not enough revolutions – then no
+ * recommendation is given at all.
+ */
+export function buildFindings(summary: CycleSummary): Finding[] {
+  if (!summary.enoughRevolutions) return []
+
+  const knee = summary.kneeAtBdc
+  const kneeRating = knee ? rate(knee.median, REFERENCE.kneeFlexionAtBdc) : null
+  const hip = summary.hipAtTdc
+  const hipRating = hip ? rate(hip.median, REFERENCE.hipAngleAtTdc) : null
+  const ankle = summary.ankleAtBdc
+  const ankleRating = ankle ? rate(ankle.median, REFERENCE.anklePlantarflexionAtBdc) : null
+  const shoulder = summary.shoulder
+
+  const notMeasurable = 'Nicht messbar – die nötigen Punkte wurden zu unsicher erkannt.'
+
+  const kneeText = {
+    low: 'Dein Bein ist am unteren Totpunkt stärker gestreckt als der Richtwert. Das spricht eher für einen etwas zu hohen Sattel. Richtwert: Sattel etwas tiefer stellen – in kleinen Schritten und danach erneut messen.',
+    high: 'Dein Knie ist am unteren Totpunkt stärker gebeugt als der Richtwert. Das spricht eher für einen etwas zu tiefen Sattel. Richtwert: Sattel etwas höher stellen – in kleinen Schritten und danach erneut messen.',
+    ok: 'Die Kniebeugung am unteren Totpunkt liegt im Richtwertbereich. Die Sattelhöhe passt nach dieser Messung.',
+  }
+
+  const hipText = {
+    low: 'Der Hüftwinkel am oberen Totpunkt ist kleiner als der Richtwert, die Hüfte ist also recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher oder näher (z. B. Spacer, kürzerer Vorbau). Prüfe aber zuerst die Sattelhöhe.',
+    high: 'Der Hüftwinkel am oberen Totpunkt ist größer als der Richtwert – du sitzt eher aufrecht. Für Komfort ist das in Ordnung; wer sportlicher sitzen möchte, kann den Lenker etwas tiefer oder weiter vorne montieren.',
+    ok: 'Der Hüftwinkel am oberen Totpunkt liegt im Richtwertbereich für ein Rennrad.',
+  }
+
+  // The ankle angle depends strongly on pedalling style, so it is only used to
+  // support (not to trigger) a saddle-height suggestion.
+  let ankleTextValue = notMeasurable
+  if (ankleRating === 'ok') {
+    ankleTextValue = 'Die Fußstellung am unteren Totpunkt liegt im Richtwertbereich.'
+  } else if (ankleRating === 'high') {
+    ankleTextValue =
+      kneeRating === 'low'
+        ? 'Deine Fußspitze zeigt am unteren Totpunkt stärker nach unten als der Richtwert. Zusammen mit dem gestreckten Knie spricht auch das für einen etwas zu hohen Sattel.'
+        : 'Deine Fußspitze zeigt am unteren Totpunkt stärker nach unten als der Richtwert. Das hängt stark vom Tretstil ab und ist allein kein Grund, etwas zu verstellen.'
+  } else if (ankleRating === 'low') {
+    ankleTextValue =
+      kneeRating === 'high'
+        ? 'Deine Ferse ist am unteren Totpunkt tiefer als der Richtwert. Zusammen mit dem stark gebeugten Knie spricht auch das für einen etwas zu tiefen Sattel.'
+        : 'Deine Ferse ist am unteren Totpunkt tiefer als der Richtwert. Das hängt stark vom Tretstil ab und ist allein kein Grund, etwas zu verstellen.'
+  }
+
+  return [
+    {
+      id: 'knee',
+      title: 'Sattelhöhe (Kniebeugung am unteren Totpunkt)',
+      metric: knee,
+      reference: `${rangeText(REFERENCE.kneeFlexionAtBdc)} (dynamisch gemessen)`,
+      rating: kneeRating,
+      text: kneeRating ? kneeText[kneeRating] : notMeasurable,
+    },
+    {
+      id: 'hip',
+      title: 'Hüftwinkel am oberen Totpunkt',
+      metric: hip,
+      reference: `${rangeText(REFERENCE.hipAngleAtTdc)} (Rennrad)`,
+      rating: hipRating,
+      text: hipRating ? hipText[hipRating] : notMeasurable,
+    },
+    {
+      id: 'ankle',
+      title: 'Fußstellung am unteren Totpunkt (Näherung)',
+      metric: ankle,
+      reference: `${rangeText(REFERENCE.anklePlantarflexionAtBdc)} Plantarflexion`,
+      rating: ankleRating,
+      text: ankleTextValue,
+    },
+    {
+      id: 'shoulder',
+      title: 'Schulterwinkel (Rumpf–Oberarm)',
+      metric: shoulder,
+      reference: `ca. ${REFERENCE.shoulderAngleTarget}°`,
+      rating: shoulder ? 'info' : null,
+      text: shoulder
+        ? 'Nur zur Information: Für diesen Wert ist kein Toleranzbereich hinterlegt, daher gibt es hier keine Empfehlung.'
+        : notMeasurable,
+    },
+  ]
 }

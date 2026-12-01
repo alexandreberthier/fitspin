@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AngleCharts } from './components/AngleCharts'
 import { CycleSummaryView } from './components/CycleSummaryView'
 import { Disclaimer } from './components/Disclaimer'
+import { Findings } from './components/Findings'
 import { ModelSelect } from './components/ModelSelect'
 import { VideoPicker } from './components/VideoPicker'
 import { VideoPlayer } from './components/VideoPlayer'
 import type { ModelVariant } from './config'
-import { computeFrameAngles, summariseCycles } from './lib/analysis'
+import { buildFindings, computeFrameAngles, summariseCycles } from './lib/analysis'
 import { chooseSide } from './lib/side'
 import { UserFacingError } from './pose/landmarker'
 import { processVideo, type ProcessResult } from './pose/processVideo'
@@ -76,6 +77,7 @@ function App() {
     [result, side],
   )
   const summary = useMemo(() => (angles.length ? summariseCycles(angles) : null), [angles])
+  const findings = useMemo(() => (summary ? buildFindings(summary) : []), [summary])
   const seek = (time: number) => {
     const video = videoRef.current
     if (!video) return
@@ -127,6 +129,13 @@ function App() {
             Ausgewertete Seite: <strong>{side === 'left' ? 'links' : 'rechts'}</strong> (automatisch erkannt, der
             Kamera zugewandt). Graue Punkte sind zu unsicher erkannt.
           </p>
+        </section>
+      )}
+
+      {findings.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Empfehlungen</h2>
+          <Findings findings={findings} />
         </section>
       )}
 
