@@ -1,6 +1,15 @@
 import { ANALYSIS } from '../config'
 import { JOINTS, LANDMARK_INDEX, type Joint, type PoseFrame, type Side } from '../pose/landmarks'
-import { smoothSeries, type Series } from './cycle'
+import {
+  buildRevolutions,
+  findDeadCentres,
+  interpolateGaps,
+  median,
+  smoothSeries,
+  standardDeviation,
+  type Revolution,
+  type Series,
+} from './cycle'
 import { anklePlantarflexion, hipAngle, kneeFlexion, shoulderAngle, type Point } from './geometry'
 
 /** Joint angles of one frame in degrees; null = not measurable in this frame. */
@@ -79,4 +88,77 @@ export function computeFrameAngles(frames: PoseFrame[], side: Side, width: numbe
       ankleY: ankle.y,
     }
   })
+}
+
+/** Median and spread of one metric over all revolutions. */
+export interface MetricSummary {
+  median: number
+  /** Sample standard deviation across revolutions. */
+  sd: number
+  /** Number of revolutions that contributed a value. */
+  count: number
+  values: number[]
+}
+
+export interface CycleSummary {
+  revolutions: Revolution[]
+  bdcTimes: number[]
+  tdcTimes: number[]
+  /** True if at least ANALYSIS.minRevolutions complete revolutions were found. */
+  enoughRevolutions: boolean
+  /** Share of frames that passed the visibility check (0..1). */
+  validFrameShare: number
+  /** Median cadence in revolutions per minute, null if no revolution was found. */
+  cadenceRpm: number | null
+  kneeAtBdc: MetricSummary | null
+  ankleAtBdc: MetricSummary | null
+  hipAtTdc: MetricSummary | null
+  /** Median shoulder angle within each revolution, summarised over revolutions. */
+  shoulder: MetricSummary | null
+}
+
+function summarise(values: (number | null)[]): MetricSummary | null {
+  const v = values.filter((x): x is number => x !== null && Number.isFinite(x))
+  if (v.length === 0) return null
+  return { median: median(v), sd: standardDeviation(v), count: v.length, values: v }
+}
+
+/**
+ * Detects dead centres and revolutions from the ankle height and collects one
+ * value per revolution for each metric. Values are never taken from a single
+ * frame alone: they are read from smoothed landmarks and summarised as median
+ * and standard deviation over all revolutions.
+ */
+export function summariseCycles(angles: FrameAngles[]): CycleSummary {
+  const ankleY = interpolateGaps(
+    angles.map((a) => a.ankleY),
+    ANALYSIS.maxGapFrames,
+  )
+  const deadCentres = findDeadCentres(ankleY, ANALYSIS.minHalfCycleFrames)
+  const revolutions = buildRevolutions(deadCentres)
+
+  const at = (i: number, key: 'knee' | 'hip' | 'ankle') => angles[i]?.[key] ?? null
+  const periods = revolutions.map((r) => angles[r.end].time - angles[r.start].time)
+  const medianPeriod = median(periods)
+
+  return {
+    revolutions,
+    bdcTimes: deadCentres.bdc.map((i) => angles[i].time),
+    tdcTimes: deadCentres.tdc.map((i) => angles[i].time),
+    enoughRevolutions: revolutions.length >= ANALYSIS.minRevolutions,
+    validFrameShare: angles.length ? angles.filter((a) => a.valid).length / angles.length : 0,
+    cadenceRpm: Number.isFinite(medianPeriod) && medianPeriod > 0 ? 60 / medianPeriod : null,
+    kneeAtBdc: summarise(revolutions.map((r) => at(r.start, 'knee'))),
+    ankleAtBdc: summarise(revolutions.map((r) => at(r.start, 'ankle'))),
+    hipAtTdc: summarise(revolutions.map((r) => at(r.tdc, 'hip'))),
+    shoulder: summarise(
+      revolutions.map((r) => {
+        const within = angles
+          .slice(r.start, r.end)
+          .map((a) => a.shoulder)
+          .filter((x): x is number => x !== null)
+        return within.length ? median(within) : null
+      }),
+    ),
+  }
 }

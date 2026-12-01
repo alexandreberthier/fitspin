@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AngleCharts } from './components/AngleCharts'
+import { CycleSummaryView } from './components/CycleSummaryView'
 import { Disclaimer } from './components/Disclaimer'
 import { ModelSelect } from './components/ModelSelect'
 import { VideoPicker } from './components/VideoPicker'
 import { VideoPlayer } from './components/VideoPlayer'
 import type { ModelVariant } from './config'
-import { computeFrameAngles } from './lib/analysis'
+import { computeFrameAngles, summariseCycles } from './lib/analysis'
 import { chooseSide } from './lib/side'
 import { UserFacingError } from './pose/landmarker'
 import { processVideo, type ProcessResult } from './pose/processVideo'
@@ -74,6 +75,7 @@ function App() {
     () => (result ? computeFrameAngles(result.frames, side, result.width, result.height) : []),
     [result, side],
   )
+  const summary = useMemo(() => (angles.length ? summariseCycles(angles) : null), [angles])
   const seek = (time: number) => {
     const video = videoRef.current
     if (!video) return
@@ -128,11 +130,21 @@ function App() {
         </section>
       )}
 
-      {state.kind === 'done' && (
+      {summary && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Gemittelte Werte</h2>
+          <CycleSummaryView summary={summary} />
+        </section>
+      )}
+
+      {summary && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">Gelenkwinkel im Zeitverlauf</h2>
-          <p className="text-xs text-slate-500">Tippe in ein Diagramm, um im Video an diese Stelle zu springen.</p>
-          <AngleCharts angles={angles} onSeek={seek} />
+          <p className="text-xs text-slate-500">
+            Senkrechte Linien: erkannte untere Totpunkte. Tippe in ein Diagramm, um im Video an diese Stelle zu
+            springen.
+          </p>
+          <AngleCharts angles={angles} bdcTimes={summary.bdcTimes} onSeek={seek} />
         </section>
       )}
 
