@@ -15,13 +15,13 @@ export function LogoMark({ className, inverted = false }: MarkProps) {
       <path
         d="M19.76 5.66A11 11 0 1 1 8.93 7.57"
         fill="none"
-        stroke="var(--color-coral)"
+        stroke="var(--color-brand)"
         strokeWidth={3.4}
         strokeLinecap="round"
       />
       <path d="M16 16 8.93 7.57" stroke={ink} strokeWidth={3} strokeLinecap="round" />
       <circle cx={8.93} cy={7.57} r={3.1} fill={ink} />
-      <circle cx={16} cy={16} r={2.6} fill="var(--color-coral)" stroke={ink} strokeWidth={1.6} />
+      <circle cx={16} cy={16} r={2.6} fill="var(--color-brand)" stroke={ink} strokeWidth={1.6} />
     </svg>
   )
 }
@@ -39,7 +39,7 @@ export function Logo({ className = 'h-8', wordmark = true, inverted = false }: L
       {wordmark && (
         <span className="font-display text-[1.35em] leading-none font-extrabold tracking-tight">
           <span className={inverted ? 'text-cream' : 'text-ink'}>Fit</span>
-          <span className={inverted ? 'text-coral' : 'text-coral-dark'}>Spin</span>
+          <span className={inverted ? 'text-brand' : 'text-brand-strong'}>Spin</span>
         </span>
       )}
     </span>

@@ -45,13 +45,13 @@ interface Props {
 function verdict(knee: Finding | undefined): { title: string; color: string } {
   switch (knee?.rating) {
     case 'ok':
-      return { title: 'Deine Sattelhöhe passt.', color: 'bg-sage' }
+      return { title: 'Deine Sattelhöhe passt.', color: 'bg-leaf-soft' }
     case 'low':
-      return { title: 'Dein Sattel ist wahrscheinlich etwas zu hoch.', color: 'bg-peach' }
+      return { title: 'Dein Sattel ist wahrscheinlich etwas zu hoch.', color: 'bg-brand-soft' }
     case 'high':
-      return { title: 'Dein Sattel ist wahrscheinlich etwas zu tief.', color: 'bg-peach' }
+      return { title: 'Dein Sattel ist wahrscheinlich etwas zu tief.', color: 'bg-brand-soft' }
     default:
-      return { title: 'Die Sattelhöhe ließ sich nicht messen.', color: 'bg-butter' }
+      return { title: 'Die Sattelhöhe ließ sich nicht messen.', color: 'bg-sun-soft' }
   }
 }
 
@@ -130,7 +130,7 @@ export function Report({
       </header>
 
       {findings.length === 0 ? (
-        <section className="rounded-[2rem] bg-peach p-7 sm:p-9">
+        <section className="rounded-[2rem] bg-brand-soft p-7 sm:p-9">
           <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
             Bitte nochmal aufnehmen
           </h2>

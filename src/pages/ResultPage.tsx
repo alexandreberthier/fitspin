@@ -124,7 +124,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
                 <li key={label} className="flex items-center gap-3">
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      done ? 'bg-forest text-cream' : active ? 'bg-coral text-ink' : 'bg-line text-ink-soft'
+                      done ? 'bg-deep text-cream' : active ? 'bg-brand text-on-brand' : 'bg-line text-ink-soft'
                     }`}
                   >
                     {done ? <IconCheck className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
@@ -144,7 +144,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
           >
-            <div className="h-full rounded-full bg-coral transition-[width]" style={{ width: `${progress * 100}%` }} />
+            <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
           <p className="mt-4 text-sm text-ink-soft">
             Modell: {MODELS[model].label}. Je nach Gerät dauert das ein bis wenige Minuten.

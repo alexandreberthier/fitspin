@@ -2,9 +2,13 @@ import { ANALYSIS } from '../config'
 import { BONES, JOINTS, LANDMARK_INDEX, type Landmark, type Side } from './landmarks'
 
 const COLORS = {
-  active: '#ff7a45', // analysed side (coral, see index.css)
   passive: 'rgba(255,255,255,0.35)', // other side
   lowVisibility: 'rgba(148,163,184,0.6)',
+}
+
+/** Accent colour of the current palette (canvas cannot use CSS variables directly). */
+function accentColor(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#ff7a45'
 }
 
 /**
@@ -22,6 +26,7 @@ export function drawSkeleton(
   if (!landmarks) return
 
   const scale = Math.max(2, width / 200)
+  const active = accentColor()
   const sides: Side[] = activeSide === 'left' ? ['right', 'left'] : ['left', 'right'] // active side last = on top
 
   for (const side of sides) {
@@ -34,7 +39,7 @@ export function drawSkeleton(
       const pa = point(a)
       const pb = point(b)
       if (!pa || !pb) continue
-      ctx.strokeStyle = !isActive ? COLORS.passive : visible(pa) && visible(pb) ? COLORS.active : COLORS.lowVisibility
+      ctx.strokeStyle = !isActive ? COLORS.passive : visible(pa) && visible(pb) ? active : COLORS.lowVisibility
       ctx.beginPath()
       ctx.moveTo(pa.x * width, pa.y * height)
       ctx.lineTo(pb.x * width, pb.y * height)
@@ -44,7 +49,7 @@ export function drawSkeleton(
     for (const joint of JOINTS) {
       const p = point(joint)
       if (!p) continue
-      ctx.fillStyle = !isActive ? COLORS.passive : visible(p) ? COLORS.active : COLORS.lowVisibility
+      ctx.fillStyle = !isActive ? COLORS.passive : visible(p) ? active : COLORS.lowVisibility
       ctx.beginPath()
       ctx.arc(p.x * width, p.y * height, isActive ? scale * 2 : scale, 0, Math.PI * 2)
       ctx.fill()

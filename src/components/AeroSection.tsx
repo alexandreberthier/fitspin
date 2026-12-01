@@ -21,10 +21,10 @@ function BackAngleSketch({ angle }: { angle: number }) {
   return (
     <svg viewBox="0 0 100 90" className="h-24 w-28 shrink-0" aria-hidden="true">
       <path d="M8 80h88" stroke="var(--color-line)" strokeWidth={3} strokeLinecap="round" />
-      <path d={`M50 80A30 30 0 0 0 ${arcX} ${arcY}`} fill="none" stroke="var(--color-coral)" strokeWidth={3} />
+      <path d={`M50 80A30 30 0 0 0 ${arcX} ${arcY}`} fill="none" stroke="var(--color-brand)" strokeWidth={3} />
       <path d={`M20 80L${x} ${y}`} stroke="var(--color-ink)" strokeWidth={5} strokeLinecap="round" />
-      <circle cx={20} cy={80} r={6} fill="var(--color-coral)" stroke="var(--color-ink)" strokeWidth={2} />
-      <circle cx={x} cy={y} r={6} fill="var(--color-coral)" stroke="var(--color-ink)" strokeWidth={2} />
+      <circle cx={20} cy={80} r={6} fill="var(--color-brand)" stroke="var(--color-ink)" strokeWidth={2} />
+      <circle cx={x} cy={y} r={6} fill="var(--color-brand)" stroke="var(--color-ink)" strokeWidth={2} />
     </svg>
   )
 }

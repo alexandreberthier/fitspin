@@ -27,7 +27,7 @@ export function FlowLayout({ step, back, children }: Props) {
               <li key={label} className="flex min-w-0 flex-1 items-center gap-2" aria-current={current ? 'step' : undefined}>
                 <span
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    done ? 'bg-forest text-cream' : current ? 'bg-coral text-ink' : 'bg-line text-ink-soft'
+                    done ? 'bg-deep text-cream' : current ? 'bg-brand text-on-brand' : 'bg-line text-ink-soft'
                   }`}
                 >
                   {done ? <IconCheck className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}

@@ -46,10 +46,10 @@ export function UploadPage({ onSelect }: Props) {
           accept(e.dataTransfer.files[0])
         }}
         className={`flex cursor-pointer flex-col items-center gap-4 rounded-[2rem] border-2 border-dashed px-6 py-14 text-center transition ${
-          dragging ? 'border-ink bg-butter' : 'border-ink/20 bg-white/70 hover:border-ink/50 hover:bg-white'
+          dragging ? 'border-ink bg-sun-soft' : 'border-ink/20 bg-white/70 hover:border-ink/50 hover:bg-white'
         }`}
       >
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-butter">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sun-soft">
           <IconUpload className="h-8 w-8" />
         </span>
         <span className="font-display text-2xl font-bold tracking-tight">Video auswählen</span>
@@ -68,7 +68,7 @@ export function UploadPage({ onSelect }: Props) {
       </label>
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
+        <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
           {error}
         </p>
       )}
@@ -78,7 +78,7 @@ export function UploadPage({ onSelect }: Props) {
         <ul className="mt-4 flex flex-col gap-3">
           {TIPS.map((tip) => (
             <li key={tip} className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sage">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-leaf-soft">
                 <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />
               </span>
               {tip}

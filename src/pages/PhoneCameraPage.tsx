@@ -110,7 +110,7 @@ export function PhoneCameraPage() {
       </header>
 
       {!room || cameraSupport() !== 'ok' || !signalingAvailable() ? (
-        <p role="alert" className="rounded-2xl bg-peach p-5">
+        <p role="alert" className="rounded-2xl bg-brand-soft p-5">
           {!room
             ? 'Dieser Link ist unvollständig. Scanne den QR-Code am PC bitte erneut.'
             : cameraSupport() === 'insecure'
@@ -126,7 +126,7 @@ export function PhoneCameraPage() {
             {running && (
               <span
                 className={`absolute top-3 left-3 rounded-full px-3 py-1.5 text-sm font-semibold ${
-                  status === 'connected' ? 'bg-forest text-cream' : 'bg-cream text-ink'
+                  status === 'connected' ? 'bg-deep text-cream' : 'bg-cream text-ink'
                 }`}
                 role="status"
               >
@@ -154,7 +154,7 @@ export function PhoneCameraPage() {
                   <div className="mt-3 flex items-start gap-3">
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                        levelOk ? 'bg-forest text-cream' : 'bg-coral text-ink'
+                        levelOk ? 'bg-deep text-cream' : 'bg-brand text-on-brand'
                       }`}
                       aria-hidden="true"
                     >
@@ -180,7 +180,7 @@ export function PhoneCameraPage() {
           )}
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
+            <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
               {error}
             </p>
           )}

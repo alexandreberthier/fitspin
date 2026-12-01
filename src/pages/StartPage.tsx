@@ -26,7 +26,7 @@ export function StartPage({ model, onModelChange, profile, onProfileChange }: Pr
       <div className="grid gap-4 sm:grid-cols-2">
         <a
           href={href('live')}
-          className="group relative flex flex-col rounded-[2rem] bg-peach p-7 transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(30,27,24,0.5)]"
+          className="group relative flex flex-col rounded-[2rem] bg-brand-soft p-7 transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(30,27,24,0.5)]"
         >
           <span className="absolute top-6 right-6 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-cream">
             Empfohlen
@@ -44,7 +44,7 @@ export function StartPage({ model, onModelChange, profile, onProfileChange }: Pr
 
         <a
           href={href('video')}
-          className="group flex flex-col rounded-[2rem] bg-butter p-7 transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(30,27,24,0.5)]"
+          className="group flex flex-col rounded-[2rem] bg-sun-soft p-7 transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-20px_rgba(30,27,24,0.5)]"
         >
           <IconUpload className="h-10 w-10" />
           <h2 className="mt-8 font-display text-2xl font-bold tracking-tight">Video hochladen</h2>

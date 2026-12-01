@@ -9,37 +9,37 @@ const STEPS = [
     icon: IconSetup,
     title: 'Aufstellen',
     text: 'Rad auf die Rolle, Handy oder Webcam genau seitlich auf Höhe des Tretlagers.',
-    color: 'bg-peach',
+    color: 'bg-brand-soft',
   },
   {
     icon: IconRecord,
     title: 'Treten & filmen',
     text: 'Etwa 20 Sekunden locker treten – live mit der Kamera oder als Video hochladen.',
-    color: 'bg-butter',
+    color: 'bg-sun-soft',
   },
   {
     icon: IconResult,
     title: 'Ergebnis ansehen',
     text: 'Deine Gelenkwinkel, verglichen mit Richtwerten – mit klaren Hinweisen, was du anpassen kannst.',
-    color: 'bg-sage',
+    color: 'bg-leaf-soft',
   },
 ]
 
 const range = (r: { min: number; max: number }) => `${r.min}–${r.max}°`
 
 const MEASUREMENTS = [
-  { title: 'Knie unten', text: 'Passt deine Sattelhöhe?', value: range(REFERENCE.kneeFlexionAtBdc), dot: 'bg-coral' },
+  { title: 'Knie unten', text: 'Passt deine Sattelhöhe?', value: range(REFERENCE.kneeFlexionAtBdc), dot: 'bg-brand' },
   {
     title: 'Hüfte oben',
     text: 'Wie offen oder gestreckt sitzt du?',
     value: range(REFERENCE.hipAngleAtTdc),
-    dot: 'bg-forest',
+    dot: 'bg-deep',
   },
   {
     title: 'Fuß unten',
     text: 'Wie stark zeigt die Fußspitze nach unten?',
     value: range(REFERENCE.anklePlantarflexionAtBdc),
-    dot: 'bg-[#e9b949]',
+    dot: 'bg-sun',
   },
   {
     title: 'Schulter',
@@ -85,7 +85,7 @@ function Swoosh() {
       className="absolute -bottom-1 left-0 h-3 w-full sm:-bottom-2 sm:h-4"
       aria-hidden="true"
     >
-      <path d="M3 10C45 3 120 1 197 7" fill="none" stroke="var(--color-coral)" strokeWidth={6} strokeLinecap="round" />
+      <path d="M3 10C45 3 120 1 197 7" fill="none" stroke="var(--color-brand)" strokeWidth={6} strokeLinecap="round" />
     </svg>
   )
 }
@@ -124,7 +124,7 @@ export function LandingPage() {
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft sm:mt-10">
               {['Video bleibt auf deinem Gerät', 'Handy oder Webcam', 'Ergebnis in wenigen Minuten'].map((item) => (
                 <li key={item} className="flex items-center gap-1.5">
-                  <IconCheck className="h-4 w-4 text-forest" strokeWidth={2.5} />
+                  <IconCheck className="h-4 w-4 text-deep" strokeWidth={2.5} />
                   {item}
                 </li>
               ))}
@@ -132,19 +132,19 @@ export function LandingPage() {
           </div>
 
           <div className="relative">
-            <div className="rounded-[2.5rem] bg-peach px-4 pt-10 pb-6 sm:px-8">
+            <div className="rounded-[2.5rem] bg-brand-soft px-4 pt-10 pb-6 sm:px-8">
               <CyclistIllustration className="h-auto w-full" />
             </div>
             {/* example result card */}
             <div className="absolute -bottom-6 left-4 rotate-[-2deg] rounded-2xl bg-white px-4 py-3 shadow-[0_12px_30px_-12px_rgba(30,27,24,0.35)] sm:left-8">
               <p className="text-xs text-ink-soft">Kniewinkel unten</p>
               <p className="font-display text-2xl font-bold">38°</p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-forest">
+              <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-deep">
                 <IconCheck className="h-3.5 w-3.5" strokeWidth={3} />
                 im Richtwert
               </p>
             </div>
-            <div className="absolute -top-4 right-4 rotate-[3deg] rounded-full bg-forest px-4 py-2 text-sm font-semibold text-cream shadow-lg sm:right-8">
+            <div className="absolute -top-4 right-4 rotate-[3deg] rounded-full bg-deep px-4 py-2 text-sm font-semibold text-cream shadow-lg sm:right-8">
               Sattelhöhe passt ✓
             </div>
           </div>
@@ -198,9 +198,9 @@ export function LandingPage() {
 
         {/* Privacy */}
         <section className="px-3 py-8 sm:px-5">
-          <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.5rem] bg-forest px-7 py-12 text-cream sm:px-12 sm:py-16 md:grid-cols-[1.2fr_1fr] md:items-end">
+          <div className="mx-auto grid max-w-6xl gap-8 rounded-[2.5rem] bg-deep px-7 py-12 text-cream sm:px-12 sm:py-16 md:grid-cols-[1.2fr_1fr] md:items-end">
             <div>
-              <IconLock className="h-9 w-9 text-butter" />
+              <IconLock className="h-9 w-9 text-sun-soft" />
               <h2 className="mt-6 font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
                 Dein Video bleibt bei dir.
               </h2>
@@ -212,7 +212,7 @@ export function LandingPage() {
             <ul className="flex flex-col gap-3 md:justify-self-end">
               {['Kein Upload', 'Keine Anmeldung, kein Konto', 'Funktioniert am Handy und am PC'].map((item) => (
                 <li key={item} className="flex items-center gap-3 text-lg">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-butter text-forest">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-sun-soft text-deep">
                     <IconCheck className="h-4 w-4" strokeWidth={3} />
                   </span>
                   {item}
@@ -235,7 +235,7 @@ export function LandingPage() {
                   <span className="flex items-center justify-between gap-4">
                     {q}
                     <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peach text-xl transition group-open:rotate-45"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xl transition group-open:rotate-45"
                       aria-hidden="true"
                     >
                       +
@@ -250,7 +250,7 @@ export function LandingPage() {
 
         {/* Final call to action */}
         <section className="px-3 pb-10 sm:px-5">
-          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[2.5rem] bg-coral px-7 py-12 sm:px-12 sm:py-16 md:flex-row md:items-center md:justify-between">
+          <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 rounded-[2.5rem] bg-brand px-7 py-12 text-on-brand sm:px-12 sm:py-16 md:flex-row md:items-center md:justify-between">
             <h2 className="max-w-xl font-display text-4xl font-bold tracking-tight text-balance sm:text-5xl">
               Rad auf die Rolle, los geht’s.
             </h2>

@@ -424,7 +424,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
           <ol className="flex flex-col gap-3">
             {SETUP.map((item, i) => (
               <li key={item} className="flex items-start gap-4 rounded-2xl bg-white/70 p-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-peach font-display font-bold">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft font-display font-bold">
                   {i + 1}
                 </span>
                 <span className="pt-1">{item}</span>
@@ -433,7 +433,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
           </ol>
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
+            <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
               {error}
             </p>
           )}
@@ -443,13 +443,13 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
               <button
                 type="button"
                 onClick={() => void startLocalCamera()}
-                className="flex flex-col items-start rounded-[2rem] bg-coral p-6 text-left transition hover:bg-coral-dark"
+                className="flex flex-col items-start rounded-[2rem] bg-brand p-6 text-left text-on-brand transition hover:bg-brand-strong"
               >
                 <IconRecord className="h-8 w-8" />
                 <span className="mt-4 font-display text-xl font-bold tracking-tight">
                   {desktop ? 'Webcam verwenden' : 'Kamera einschalten'}
                 </span>
-                <span className="mt-1 text-sm text-ink/80">
+                <span className="mt-1 text-sm opacity-80">
                   {desktop ? 'Kamera dieses Computers – auswählbar, falls du mehrere hast.' : 'Kamera dieses Handys.'}
                 </span>
               </button>
@@ -457,7 +457,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
                 <button
                   type="button"
                   onClick={startPhone}
-                  className="flex flex-col items-start rounded-[2rem] bg-butter p-6 text-left transition hover:brightness-95"
+                  className="flex flex-col items-start rounded-[2rem] bg-sun-soft p-6 text-left transition hover:brightness-95"
                 >
                   <PhoneIcon />
                   <span className="mt-4 font-display text-xl font-bold tracking-tight">Handy als Kamera</span>
@@ -468,7 +468,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
               )}
             </div>
           ) : (
-            <div role="alert" className="rounded-2xl bg-butter p-5 text-sm">
+            <div role="alert" className="rounded-2xl bg-sun-soft p-5 text-sm">
               {support === 'insecure' ? (
                 <>
                   <p className="font-semibold">Die Kamera braucht eine sichere Verbindung (HTTPS).</p>
@@ -531,12 +531,12 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
             {phase === 'recording' && (
               <>
                 <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-ink/70 px-3 py-1.5 text-sm font-semibold text-cream">
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-coral" />
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
                   Aufnahme · noch {secondsLeft} s
                 </div>
                 <div className="absolute inset-x-0 bottom-0 h-1.5 bg-cream/25">
                   <div
-                    className="h-full bg-coral transition-[width] duration-1000 ease-linear"
+                    className="h-full bg-brand transition-[width] duration-1000 ease-linear"
                     style={{ width: `${((LIVE.recordSeconds - secondsLeft) / LIVE.recordSeconds) * 100}%` }}
                   />
                 </div>
@@ -558,7 +558,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
             {(phase === 'countdown' || phase === 'recording') && detectorReady && (
               <div
                 className={`absolute top-4 right-4 rounded-full px-3 py-1.5 text-sm font-semibold ${
-                  checks.fullBodyVisible ? 'bg-forest text-cream' : 'bg-coral text-ink'
+                  checks.fullBodyVisible ? 'bg-deep text-cream' : 'bg-brand text-on-brand'
                 }`}
                 role="status"
               >
@@ -585,13 +585,13 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
           )}
 
           {error && (
-            <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
+            <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
               {error}
             </p>
           )}
 
           {rejected && phase === 'preview' && (
-            <div role="alert" className="rounded-2xl bg-peach p-5">
+            <div role="alert" className="rounded-2xl bg-brand-soft p-5">
               <p className="font-semibold">Während der Aufnahme war kaum jemand im Bild.</p>
               <p className="mt-1 text-sm">
                 Eine Auswertung würde vermutlich kein Ergebnis liefern. Prüfe die Ausrichtung und nimm noch einmal auf.
@@ -608,7 +608,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
           )}
 
           {phase === 'preview' && detectorReady && checks.personFound && !checks.fullBodyVisible && (
-            <p className="rounded-2xl bg-butter p-4 text-sm">
+            <p className="rounded-2xl bg-sun-soft p-4 text-sm">
               Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Bei niedriger Kamera hilft oft auch das{' '}
               <strong>Hochformat</strong> – der Fahrer ist höher als breit.
             </p>
@@ -708,7 +708,7 @@ function PhoneWaiting({ room, status, onCancel }: { room: string; status: LinkSt
         <PhoneQrHelp state={url} />
         <p className="mt-4 flex items-center gap-2 text-sm font-semibold" role="status">
           <span
-            className={`h-2.5 w-2.5 rounded-full ${status === 'connecting' ? 'animate-pulse bg-coral' : 'bg-line'}`}
+            className={`h-2.5 w-2.5 rounded-full ${status === 'connecting' ? 'animate-pulse bg-brand' : 'bg-line'}`}
           />
           {status === 'connecting' ? 'Verbinde mit dem Handy …' : 'Warte auf das Handy …'}
         </p>
@@ -734,7 +734,7 @@ function CheckItem({ ok, label, hint }: { ok: boolean; label: string; hint: stri
     <li className="flex items-start gap-3">
       <span
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-          ok ? 'bg-forest text-cream' : 'border-2 border-line bg-white'
+          ok ? 'bg-deep text-cream' : 'border-2 border-line bg-white'
         }`}
         aria-hidden="true"
       >
@@ -802,7 +802,7 @@ function LiveValuesBar({ values, bikeType }: { values: LiveValues; bikeType: Bik
   ]
   return (
     <div className="absolute inset-x-3 bottom-4 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-      <span className="rounded-full bg-coral px-2.5 py-1 text-xs font-bold text-ink">LIVE</span>
+      <span className="rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-on-brand">LIVE</span>
       {items.map(({ label, value, rating }) => (
         <span key={label} className="rounded-full bg-ink/75 px-3 py-1 font-semibold whitespace-nowrap text-cream">
           {label} {value !== null ? formatDegrees(value) : '–'}

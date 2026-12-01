@@ -147,7 +147,7 @@ export function Adjustments({ summary, findings, profile }: Props) {
       <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Was du einstellen kannst</h2>
 
       {!kneeOff && !hipOff && aeroOff.length === 0 && (
-        <p className="rounded-[2rem] bg-sage p-6">
+        <p className="rounded-[2rem] bg-leaf-soft p-6">
           Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.
         </p>
       )}
@@ -172,7 +172,7 @@ export function Adjustments({ summary, findings, profile }: Props) {
             </p>
           )}
           {saddle && saddle.maxMm > ADJUST.largeChangeMm && (
-            <p className="mt-2 rounded-2xl bg-butter/70 p-3 text-sm">
+            <p className="mt-2 rounded-2xl bg-sun-soft/70 p-3 text-sm">
               Das ist eine große Änderung. Prüfe zuerst, ob die Kamera wirklich seitlich und gerade auf Tretlagerhöhe
               stand, und verstelle in mehreren Schritten mit neuer Messung dazwischen.
             </p>

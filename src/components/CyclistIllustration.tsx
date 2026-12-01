@@ -3,9 +3,9 @@
 // Geometry: thigh and shank are both 86 units long, hip–ankle distance 162.8
 // → knee flexion ≈ 38°.
 
-const BIKE = '#cdbfb1'
+const BIKE = 'var(--color-sketch)'
 const BODY = 'var(--color-ink)'
-const ACCENT = 'var(--color-coral)'
+const ACCENT = 'var(--color-brand)'
 
 const JOINTS: [number, number][] = [
   [166, 102], // hip
@@ -64,7 +64,7 @@ export function CyclistIllustration({ className }: { className?: string }) {
         fontSize={17}
         fontWeight={700}
         fill={BODY}
-        stroke="var(--color-peach)"
+        stroke="var(--color-brand-soft)"
         strokeWidth={5}
         paintOrder="stroke"
         fontFamily="var(--font-display)"

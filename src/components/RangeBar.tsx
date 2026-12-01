@@ -28,7 +28,7 @@ export function RangeBar({ value, spread, range, target }: Props) {
       {range && (
         <>
           <div
-            className="absolute inset-y-0 rounded-full bg-sage ring-1 ring-forest/25"
+            className="absolute inset-y-0 rounded-full bg-leaf-soft ring-1 ring-deep/25"
             style={{ left: pos(range.min), width: `calc(${pos(range.max)} - ${pos(range.min)})` }}
           />
           <span className="absolute top-4 -translate-x-1/2 text-xs text-ink-soft" style={{ left: pos(range.min) }}>
@@ -41,7 +41,7 @@ export function RangeBar({ value, spread, range, target }: Props) {
       )}
       {target !== undefined && !range && (
         <>
-          <div className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded bg-forest" style={{ left: pos(target) }} />
+          <div className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded bg-deep" style={{ left: pos(target) }} />
           <span className="absolute top-4 -translate-x-1/2 text-xs text-ink-soft" style={{ left: pos(target) }}>
             ca. {target}°
           </span>
@@ -49,12 +49,12 @@ export function RangeBar({ value, spread, range, target }: Props) {
       )}
       {spread > 0 && (
         <div
-          className="absolute inset-y-0.5 rounded-full bg-coral/35"
+          className="absolute inset-y-0.5 rounded-full bg-brand/35"
           style={{ left: pos(value - spread), width: `calc(${pos(value + spread)} - ${pos(value - spread)})` }}
         />
       )}
       <div
-        className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-coral"
+        className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-ink bg-brand"
         style={{ left: pos(value) }}
       />
       <span

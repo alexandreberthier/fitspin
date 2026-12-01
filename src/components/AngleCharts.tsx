@@ -55,9 +55,9 @@ const CHARTS: ChartSpec[] = [
   },
 ]
 
-const SERIES_COLOR = '#e8622f' // coral-dark: ≥3:1 against the white card
-const BAND_COLOR = '#1f4636' // forest, used with low opacity
-const MARKER_COLOR = '#1e1b18' // ink, used with low opacity
+const SERIES_COLOR = 'var(--color-brand-strong)' // ≥3:1 against the white card
+const BAND_COLOR = 'var(--color-deep)' // used with low opacity
+const MARKER_COLOR = 'var(--color-ink)' // used with low opacity
 
 interface Props {
   angles: FrameAngles[]
@@ -104,7 +104,7 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                       if (onSeek && Number.isFinite(t)) onSeek(t)
                     }}
                   >
-                    <CartesianGrid stroke="#eadfd3" vertical={false} />
+                    <CartesianGrid stroke="var(--color-line)" vertical={false} />
                     {spec.reference && (
                       <ReferenceArea
                         y1={spec.reference.min}
@@ -131,13 +131,13 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                       type="number"
                       domain={['dataMin', 'dataMax']}
                       tickFormatter={(t: number) => `${t.toFixed(0)} s`}
-                      tick={{ fontSize: 11, fill: '#5b524a' }}
-                      stroke="#eadfd3"
+                      tick={{ fontSize: 11, fill: 'var(--color-ink-soft)' }}
+                      stroke="var(--color-line)"
                     />
                     <YAxis
                       tickFormatter={(v: number) => `${v}°`}
-                      tick={{ fontSize: 11, fill: '#5b524a' }}
-                      stroke="#eadfd3"
+                      tick={{ fontSize: 11, fill: 'var(--color-ink-soft)' }}
+                      stroke="var(--color-line)"
                       domain={['auto', 'auto']}
                       allowDecimals={false}
                     />

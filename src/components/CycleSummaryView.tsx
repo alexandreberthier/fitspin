@@ -63,7 +63,7 @@ export function CameraWarning({ summary }: { summary: CycleSummary }) {
   if (!summary.cameraWarning || summary.pathAspect === null) return null
   const tooNarrow = summary.pathAspect < 1
   return (
-    <p className="rounded-2xl bg-butter/70 p-4 text-sm">
+    <p className="rounded-2xl bg-sun-soft/70 p-4 text-sm">
       <strong>Hinweis zur Kamera:</strong>{' '}
       {tooNarrow
         ? 'Der Weg deines Fußes erscheint im Video schmal statt rund. Wahrscheinlich steht die Kamera nicht genau seitlich zum Rad.'

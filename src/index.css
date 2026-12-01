@@ -2,10 +2,12 @@
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/bricolage-grotesque";
 
-/* Design tokens – warm, modern, inviting.
+/* Design tokens – warm, modern, inviting. ALL colours of the app come from here,
+   so a different palette only means changing these values (plus public/favicon.svg
+   and the theme-color in index.html).
    Fonts are served locally from node_modules (no Google Fonts CDN).
-   Contrast note: coral is used as a background with INK text (≈6.6:1) or for
-   large graphics – never as small text on cream. */
+   Contrast: text on brand uses --color-on-brand (≥ 4.5:1); brand-strong is the
+   variant for large text and lines on cream. */
 @theme {
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
@@ -14,15 +16,21 @@
   --color-ink: #1e1b18;
   --color-ink-soft: #5b524a;
   --color-line: #eadfd3;
-  --color-coral: #ff7a45;
-  --color-coral-dark: #e8622f;
-  --color-peach: #ffe3d3;
-  --color-butter: #fbe7b5;
-  --color-sage: #dce8d5;
-  --color-forest: #1f4636;
+  --color-brand: #ff7a45;
+  --color-brand-strong: #e8622f;
+  --color-brand-soft: #ffe3d3;
+  --color-sun-soft: #fbe7b5;
+  --color-leaf-soft: #dce8d5;
+  --color-deep: #1f4636;
+  /* Text/icons on a brand background. */
+  --color-on-brand: #1e1b18;
+  /* Stronger yellow for small dots and marks. */
+  --color-sun: #e9b949;
+  /* Light lines of drawings (bike in the illustration). */
+  --color-sketch: #cdbfb1;
 
   /* Accent used by graphics such as the skeleton overlay and illustrations. */
-  --color-accent: var(--color-coral);
+  --color-accent: var(--color-brand);
 }
 
 body {
@@ -38,7 +46,7 @@ body {
     @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.98] disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-coral text-ink hover:bg-coral-dark;
+    @apply bg-brand text-on-brand hover:bg-brand-strong;
   }
   .btn-dark {
     @apply bg-ink text-cream hover:bg-ink/85;
