@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { MODELS, type ModelVariant } from '../config'
 import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
-import { formatRange, saddleHeightChange } from '../lib/adjust'
+import { formatRange, isScaleMismatch, measurementScale, saddleHeightChange, scaleMismatch } from '../lib/adjust'
 import { formatDegrees } from '../lib/format'
 import { measurementFromSummary, type SavedMeasurement } from '../lib/history'
 import { chooseSide } from '../lib/side'
@@ -80,7 +80,8 @@ export function Report({
   )
   const summary = useMemo(() => summariseCycles(angles), [angles])
   const findings = useMemo(() => buildFindings(summary, profile.bikeType), [summary, profile.bikeType])
-  const saddle = saddleHeightChange(summary, profile.crankLengthMm)
+  const saddle = saddleHeightChange(summary, measurementScale(summary, profile)?.mmPerPx ?? null)
+  const mismatch = scaleMismatch(summary, profile)
   // Date of the analysis, fixed when the report is first shown.
   const [dateIso] = useState(() => new Date().toISOString())
   const date = new Date(dateIso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -189,6 +190,15 @@ export function Report({
       <QualityStats summary={summary} />
 
       <CameraWarning summary={summary} />
+
+      {isScaleMismatch(mismatch) && (
+        <p className="rounded-2xl bg-sun-soft/70 p-4 text-sm">
+          <strong>Hinweis zu den Millimeter-Angaben:</strong> Kurbellänge und Körpergröße ergeben unterschiedliche
+          Maßstäbe (Abweichung ca. {Math.round((mismatch ?? 0) * 100)} %). Mögliche Ursachen: Die Kamera stand nicht
+          genau seitlich, das Objektiv verzerrt stark (Weitwinkel) oder eine Angabe stimmt nicht. Die mm-Schätzungen
+          sind dann unsicherer – die Winkel betrifft das nicht.
+        </p>
+      )}
 
       {findings.length > 0 && <Adjustments summary={summary} findings={findings} profile={profile} />}
 

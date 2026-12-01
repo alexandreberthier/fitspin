@@ -69,6 +69,27 @@ export function BikeProfileForm({ value, onChange }: Props) {
           Höhe du ungefähr stellen kannst.
         </span>
       </label>
+
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold">Körpergröße in cm (optional)</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={120}
+          max={220}
+          placeholder="z. B. 178"
+          value={value.bodyHeightCm ?? ''}
+          onChange={(e) => {
+            const cm = Number(e.target.value)
+            onChange({ ...value, bodyHeightCm: e.target.value && Number.isFinite(cm) && cm > 0 ? cm : null })
+          }}
+          className="h-11 rounded-full border border-ink/15 bg-white px-4"
+        />
+        <span className="text-xs text-ink-soft">
+          Nur nötig, wenn du deine Kurbellänge nicht kennst – dann schätzt die App die Millimeter über deine
+          Körperproportionen (etwas ungenauer). Mit beiden Angaben macht sie eine Gegenprobe.
+        </span>
+      </label>
     </div>
   )
 }

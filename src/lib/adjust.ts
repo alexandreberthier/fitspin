@@ -1,8 +1,9 @@
 // Millimetre estimates for adjustments, derived from the measured angles.
 // These are ESTIMATES from a 2D video: the scale comes from the crank length
-// (the ankle moves on a circle of roughly crank-length radius), segment lengths
-// come from the detected joints. All results must be shown as approximations.
-import { REFERENCE, type Range } from '../config'
+// (the ankle moves on a circle of roughly crank-length radius) or – less exact –
+// from the body height; segment lengths come from the detected joints. All
+// results must be shown as approximations.
+import { ADJUST, ANTHROPOMETRY, REFERENCE, type Range } from '../config'
 import type { CycleSummary } from './analysis'
 
 const RAD = Math.PI / 180
@@ -19,6 +20,55 @@ export interface AdjustmentEstimate {
 export function mmPerPixel(crankLengthMm: number | null, ankleRadiusPx: number | null): number | null {
   if (!crankLengthMm || !ankleRadiusPx || ankleRadiusPx <= 0) return null
   return crankLengthMm / ankleRadiusPx
+}
+
+/**
+ * Millimetres per pixel from the body height: thigh + shank ≈ ANTHROPOMETRY.legToHeight
+ * × body height (see config.ts). null if not measurable.
+ */
+export function mmPerPixelFromHeight(
+  bodyHeightCm: number | null,
+  thighPx: number | null,
+  shankPx: number | null,
+): number | null {
+  if (!bodyHeightCm || !thighPx || !shankPx) return null
+  return (bodyHeightCm * 10 * ANTHROPOMETRY.legToHeight) / (thighPx + shankPx)
+}
+
+export interface Scale {
+  mmPerPx: number
+  /** What the scale is based on – the crank length is the more exact one. */
+  basis: 'crank' | 'height'
+}
+
+/** Scale for mm estimates: crank length if known, otherwise body height. */
+export function measurementScale(
+  summary: CycleSummary,
+  profile: { crankLengthMm: number | null; bodyHeightCm: number | null },
+): Scale | null {
+  const crank = mmPerPixel(profile.crankLengthMm, summary.ankleRadiusPx)
+  if (crank !== null) return { mmPerPx: crank, basis: 'crank' }
+  const height = mmPerPixelFromHeight(profile.bodyHeightCm, summary.segments.thigh, summary.segments.shank)
+  return height !== null ? { mmPerPx: height, basis: 'height' } : null
+}
+
+/**
+ * Cross-check if both crank length and body height are known: relative difference
+ * of the two scales (0.1 = 10 %). A large difference points to a camera that is not
+ * side-on, a wide-angle lens or a wrong entry. null if not both are available.
+ */
+export function scaleMismatch(
+  summary: CycleSummary,
+  profile: { crankLengthMm: number | null; bodyHeightCm: number | null },
+): number | null {
+  const crank = mmPerPixel(profile.crankLengthMm, summary.ankleRadiusPx)
+  const height = mmPerPixelFromHeight(profile.bodyHeightCm, summary.segments.thigh, summary.segments.shank)
+  if (crank === null || height === null) return null
+  return Math.abs(crank / height - 1)
+}
+
+export function isScaleMismatch(mismatch: number | null): boolean {
+  return mismatch !== null && mismatch > ADJUST.scaleMismatch
 }
 
 /**
@@ -53,8 +103,8 @@ function estimate(changes: [number, number]): AdjustmentEstimate {
  * the difference between the target and the current hip–ankle distance.
  * Returns null if the knee is in range or something needed is missing.
  */
-export function saddleHeightChange(summary: CycleSummary, crankLengthMm: number | null): AdjustmentEstimate | null {
-  const scale = mmPerPixel(crankLengthMm, summary.ankleRadiusPx)
+/** `scale`: millimetres per pixel (see measurementScale). */
+export function saddleHeightChange(summary: CycleSummary, scale: number | null): AdjustmentEstimate | null {
   const knee = summary.kneeAtBdc?.median
   const { thigh, shank } = summary.segments
   if (scale === null || knee === undefined || thigh === null || shank === null) return null
@@ -75,10 +125,9 @@ export function saddleHeightChange(summary: CycleSummary, crankLengthMm: number 
  */
 export function handlebarHeightChange(
   summary: CycleSummary,
-  crankLengthMm: number | null,
+  scale: number | null,
   hipRange: Range = REFERENCE.hipAngleAtTdc,
 ): AdjustmentEstimate | null {
-  const scale = mmPerPixel(crankLengthMm, summary.ankleRadiusPx)
   const hip = summary.hipAtTdc?.median
   const torso = summary.segments.torso
   if (scale === null || hip === undefined || torso === null) return null

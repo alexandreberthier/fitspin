@@ -2,7 +2,7 @@
 // never the video – and only locally in the browser (localStorage).
 import { REFERENCE } from '../config'
 import type { BikeProfile, BikeType } from '../settings'
-import { mmPerPixel } from './adjust'
+import { measurementScale } from './adjust'
 import { rate, type CycleSummary, type MetricSummary, type Rating } from './analysis'
 import { upperReference } from './references'
 
@@ -61,7 +61,7 @@ export function measurementFromSummary(
     const m: MetricSummary | null = summary[key]
     if (m) values[key] = { median: round1(m.median), sd: round1(m.sd) }
   }
-  const scale = mmPerPixel(profile.crankLengthMm, summary.ankleRadiusPx)
+  const scale = measurementScale(summary, profile)?.mmPerPx ?? null
   return {
     ...meta,
     bikeType: profile.bikeType,

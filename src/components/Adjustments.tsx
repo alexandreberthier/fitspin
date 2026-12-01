@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ADJUST } from '../config'
-import { formatRange, handlebarHeightChange, saddleHeightChange } from '../lib/adjust'
+import { formatRange, handlebarHeightChange, measurementScale, saddleHeightChange } from '../lib/adjust'
 import type { CycleSummary, Finding } from '../lib/analysis'
 import { handlebarDirection, upperReference } from '../lib/references'
 import type { BikeProfile } from '../settings'
@@ -132,9 +132,10 @@ export function Adjustments({ summary, findings, profile }: Props) {
   const tt = profile.bikeType === 'tt'
   // Upper-body values that are rated for this bike type and outside their range.
   const upperOff = findings.filter((f) => (f.id === 'hip' || f.id === 'back' || f.id === 'shoulder') && off(f))
-  const saddle = saddleHeightChange(summary, profile.crankLengthMm)
+  const scale = measurementScale(summary, profile)
+  const saddle = saddleHeightChange(summary, scale?.mmPerPx ?? null)
   const hipRef = upperReference('hip', profile.bikeType)
-  const bars = hipRef ? handlebarHeightChange(summary, profile.crankLengthMm, hipRef.range) : null
+  const bars = hipRef ? handlebarHeightChange(summary, scale?.mmPerPx ?? null, hipRef.range) : null
   const stepLabel = kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'
   const direction = handlebarDirection(findings)
   const conflict = direction === 'conflict'
@@ -170,12 +171,14 @@ export function Adjustments({ summary, findings, profile }: Props) {
               Schätzung: <strong>{formatRange(saddle)}</strong> {saddle.direction === 'up' ? 'höher' : 'tiefer'}
               {saddleTarget ? `, ${saddleTarget}` : ''}. Der kleinere Wert bringt dich an den Rand des Richtwerts, der
               größere in die Mitte.
+              {scale?.basis === 'height' &&
+                ' Maßstab ist deine Körpergröße – mit der Kurbellänge wird die Schätzung genauer.'}
             </p>
           ) : (
             <p className="mt-2">
-              {profile.crankLengthMm
+              {scale
                 ? 'Eine Millimeter-Schätzung war mit dieser Aufnahme nicht möglich – verstelle in kleinen Schritten und miss neu.'
-                : 'Gib unten unter „Dein Rad“ deine Kurbellänge an, dann schätzt die App, um wie viele Millimeter.'}
+                : 'Gib unten unter „Dein Rad“ deine Kurbellänge (oder deine Körpergröße) an, dann schätzt die App, um wie viele Millimeter.'}
             </p>
           )}
           {saddle && saddle.maxMm > ADJUST.largeChangeMm && (
@@ -230,8 +233,8 @@ export function Adjustments({ summary, findings, profile }: Props) {
               viel aus. Spacer gibt es meist in 5- und 10-mm-Stärke.
             </p>
           )}
-          {!tt && hipOff && !conflict && !bars && !profile.crankLengthMm && (
-            <p className="mt-2">Mit deiner Kurbellänge (unter „Dein Rad“) gibt es auch eine grobe Schätzung in mm.</p>
+          {!tt && hipOff && !conflict && !bars && !scale && (
+            <p className="mt-2">Mit deiner Kurbellänge oder Körpergröße (unter „Dein Rad“) gibt es auch eine grobe Schätzung in mm.</p>
           )}
           <p className="mt-2 text-sm text-ink-soft">
             Richt- bzw. Orientierungswerte für deinen Radtyp. Ändere immer nur eine Sache und miss danach neu.

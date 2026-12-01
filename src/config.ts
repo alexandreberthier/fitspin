@@ -128,6 +128,16 @@ export const SOURCES = {
   tt: 'Empfehlungen von Bike-Fittern und Trainern (BikeFit, Slowtwitch), Studie Univ. Birmingham',
   mtb: 'Scoz et al. 2021, BMJ Open Sport & Exercise Medicine (3D-Bike-Fitting-Daten)',
   trekking: 'ADAC-Ratgeber zur Sitzposition',
+  bodyHeight: 'Körperproportionen nach Drillis & Contini 1966 (Ober- + Unterschenkel ≈ 49 % der Körpergröße)',
+} as const
+
+/** Body proportions for the fallback scale when the crank length is unknown.
+ *  Thigh + shank (hip–knee–ankle) ≈ 0.49 × body height: Drillis & Contini (1966)
+ *  give 0.245 + 0.246 (thigh value confirmed via Plagenhoef et al. 1983); another
+ *  common table (Winter) gives 0.254 + 0.233 – both sum to ≈ 0.49. Individual
+ *  proportions vary by a few percent, so this scale is less exact than the crank. */
+export const ANTHROPOMETRY = {
+  legToHeight: 0.49,
 } as const
 
 /** Adjustment hints. TECHNICAL value for user guidance, not a fitting reference. */
@@ -135,6 +145,9 @@ export const ADJUST = {
   /** Above this estimated saddle change (mm) the app recommends checking the
    *  camera/measurement first and adjusting in several steps. */
   largeChangeMm: 20,
+  /** If the scales from crank length and body height differ by more than this share,
+   *  the report warns (camera not side-on, wide-angle lens or a wrong entry). */
+  scaleMismatch: 0.15,
 } as const
 
 /** Live camera mode. ALL values here are TECHNICAL parameters for usability,

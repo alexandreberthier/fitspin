@@ -52,10 +52,12 @@ export interface BikeProfile {
   crankLengthMm: number | null
   /** Current saddle height (centre of bottom bracket to top of saddle), optional. */
   saddleHeightMm: number | null
+  /** Body height in cm, optional: fallback scale if the crank length is unknown, and a cross-check. */
+  bodyHeightCm: number | null
 }
 
 const PROFILE_STORAGE_KEY = 'bike-fitting:bike'
-const EMPTY_PROFILE: BikeProfile = { bikeType: null, crankLengthMm: null, saddleHeightMm: null }
+const EMPTY_PROFILE: BikeProfile = { bikeType: null, crankLengthMm: null, saddleHeightMm: null, bodyHeightCm: null }
 
 function loadProfile(): BikeProfile {
   try {
@@ -64,6 +66,7 @@ function loadProfile(): BikeProfile {
       bikeType: parsed?.bikeType && parsed.bikeType in BIKE_TYPES ? parsed.bikeType : null,
       crankLengthMm: typeof parsed?.crankLengthMm === 'number' ? parsed.crankLengthMm : null,
       saddleHeightMm: typeof parsed?.saddleHeightMm === 'number' ? parsed.saddleHeightMm : null,
+      bodyHeightCm: typeof parsed?.bodyHeightCm === 'number' ? parsed.bodyHeightCm : null,
     }
   } catch {
     return EMPTY_PROFILE
