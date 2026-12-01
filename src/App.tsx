@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AngleCharts } from './components/AngleCharts'
 import { Disclaimer } from './components/Disclaimer'
 import { ModelSelect } from './components/ModelSelect'
 import { VideoPicker } from './components/VideoPicker'
 import { VideoPlayer } from './components/VideoPlayer'
 import type { ModelVariant } from './config'
+import { computeFrameAngles } from './lib/analysis'
 import { chooseSide } from './lib/side'
 import { UserFacingError } from './pose/landmarker'
 import { processVideo, type ProcessResult } from './pose/processVideo'
@@ -65,7 +67,20 @@ function App() {
     setState({ kind: 'idle' })
   }
 
-  const side = useMemo(() => (state.kind === 'done' ? chooseSide(state.result.frames) : 'right'), [state])
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const result = state.kind === 'done' ? state.result : null
+  const side = useMemo(() => (result ? chooseSide(result.frames) : 'right'), [result])
+  const angles = useMemo(
+    () => (result ? computeFrameAngles(result.frames, side, result.width, result.height) : []),
+    [result, side],
+  )
+  const seek = (time: number) => {
+    const video = videoRef.current
+    if (!video) return
+    video.pause()
+    video.currentTime = time
+    video.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 p-4 text-slate-800">
@@ -105,11 +120,19 @@ function App() {
 
       {state.kind === 'done' && videoUrl && (
         <section className="flex flex-col gap-2">
-          <VideoPlayer src={videoUrl} frames={state.result.frames} side={side} />
+          <VideoPlayer src={videoUrl} frames={state.result.frames} side={side} videoRef={videoRef} />
           <p className="text-xs text-slate-500">
             Ausgewertete Seite: <strong>{side === 'left' ? 'links' : 'rechts'}</strong> (automatisch erkannt, der
             Kamera zugewandt). Graue Punkte sind zu unsicher erkannt.
           </p>
+        </section>
+      )}
+
+      {state.kind === 'done' && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Gelenkwinkel im Zeitverlauf</h2>
+          <p className="text-xs text-slate-500">Tippe in ein Diagramm, um im Video an diese Stelle zu springen.</p>
+          <AngleCharts angles={angles} onSeek={seek} />
         </section>
       )}
 
