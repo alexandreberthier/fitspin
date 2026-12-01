@@ -477,7 +477,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
 
       {phase === 'intro' && (
         <>
-          <ol className="flex flex-col gap-3">
+          <ol className="grid gap-3 lg:grid-cols-2">
             {SETUP.map((item, i) => (
               <li key={item} className="flex items-start gap-4 rounded-2xl bg-white/70 p-4">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft font-display font-bold">
@@ -552,209 +552,214 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
       )}
 
       {cameraOn && (
-        <>
-          <div
-            className="relative mx-auto w-full overflow-hidden rounded-[2rem] bg-ink"
-            style={{ aspectRatio: aspect, maxWidth: `calc(65vh * ${aspect})` }}
-          >
-            <video
-              ref={videoRef}
-              muted
-              playsInline
-              onResize={(e) => {
-                const v = e.currentTarget
-                if (v.videoWidth > 16 && v.videoHeight > 16) setAspect(v.videoWidth / v.videoHeight)
-              }}
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+        // Large screens: camera image left, checks and buttons right – both visible from the bike.
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
+            <div
+              className="relative mx-auto w-full overflow-hidden rounded-[2rem] bg-ink"
+              style={{ aspectRatio: aspect, maxWidth: `calc(65vh * ${aspect})` }}
+            >
+              <video
+                ref={videoRef}
+                muted
+                playsInline
+                onResize={(e) => {
+                  const v = e.currentTarget
+                  if (v.videoWidth > 16 && v.videoHeight > 16) setAspect(v.videoWidth / v.videoHeight)
+                }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
-            {(phase === 'starting' || (phase === 'preview' && !detectorReady)) && (
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-5 text-sm text-cream">
-                {phase === 'starting' ? 'Kamera wird gestartet …' : 'Erkennung wird geladen …'}
-              </div>
-            )}
-
-            {phase === 'countdown' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/45 text-cream">
-                <span className="font-display text-8xl font-bold tabular-nums sm:text-9xl">{secondsLeft}</span>
-                <span className="mt-2 px-6 text-center text-lg font-semibold">
-                  {autoMode ? 'Weiter treten – gleich geht’s los.' : 'Aufs Rad und locker treten – gleich geht’s los.'}
-                </span>
-              </div>
-            )}
-
-            {phase === 'recording' && (
-              <>
-                <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-ink/70 px-3 py-1.5 text-sm font-semibold text-cream">
-                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
-                  Aufnahme · noch {secondsLeft} s
+              {(phase === 'starting' || (phase === 'preview' && !detectorReady)) && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-5 text-sm text-cream">
+                  {phase === 'starting' ? 'Kamera wird gestartet …' : 'Erkennung wird geladen …'}
                 </div>
-                <div className="absolute inset-x-0 bottom-0 h-1.5 bg-cream/25">
-                  <div
-                    className="h-full bg-brand transition-[width] duration-1000 ease-linear"
-                    style={{ width: `${((LIVE.recordSeconds - secondsLeft) / LIVE.recordSeconds) * 100}%` }}
-                  />
+              )}
+
+              {phase === 'countdown' && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/45 text-cream">
+                  <span className="font-display text-8xl font-bold tabular-nums sm:text-9xl">{secondsLeft}</span>
+                  <span className="mt-2 px-6 text-center text-lg font-semibold">
+                    {autoMode ? 'Weiter treten – gleich geht’s los.' : 'Aufs Rad und locker treten – gleich geht’s los.'}
+                  </span>
                 </div>
-              </>
-            )}
+              )}
 
-            {phase === 'saving' && (
-              <div className="absolute inset-0 flex items-center justify-center bg-ink/60 text-lg font-semibold text-cream">
-                Aufnahme fertig – wird geprüft …
-              </div>
-            )}
-
-            {phase === 'armed' && <ArmedOverlay readiness={readiness} holdProgress={holdProgress} />}
-
-            {/* Live values per revolution (preview only – exact values come from the analysis) */}
-            {(phase === 'preview' || phase === 'armed' || phase === 'recording') && liveValues && liveValues.revolutions > 0 && (
-              <LiveValuesBar values={liveValues} bikeType={bikeType} />
-            )}
-
-            {/* Live status while counting down / recording */}
-            {(phase === 'countdown' || phase === 'recording') && detectorReady && (
-              <div
-                className={`absolute top-4 right-4 rounded-full px-3 py-1.5 text-sm font-semibold ${
-                  checks.fullBodyVisible ? 'bg-deep text-cream' : 'bg-brand text-on-brand'
-                }`}
-                role="status"
-              >
-                {checks.fullBodyVisible ? '✓ Im Bild' : checks.personFound ? 'Nicht ganz im Bild' : 'Niemand im Bild'}
-              </div>
-            )}
-          </div>
-
-          {phase === 'preview' && source === 'local' && cameras.length > 1 && (
-            <label className="flex flex-col gap-1.5 text-sm font-semibold sm:flex-row sm:items-center sm:gap-3">
-              Kamera
-              <select
-                value={cameraId ?? ''}
-                onChange={(e) => void startLocalCamera(e.target.value)}
-                className="h-11 rounded-full border border-ink/15 bg-white px-4 font-normal sm:flex-1"
-              >
-                {cameras.map((camera, i) => (
-                  <option key={camera.deviceId || i} value={camera.deviceId}>
-                    {camera.label || `Kamera ${i + 1}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {error && (
-            <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
-              {error}
-            </p>
-          )}
-
-          {rejected && phase === 'preview' && (
-            <div role="alert" className="rounded-2xl bg-brand-soft p-5">
-              <p className="font-semibold">Während der Aufnahme war kaum jemand im Bild.</p>
-              <p className="mt-1 text-sm">
-                Eine Auswertung würde vermutlich kein Ergebnis liefern. Prüfe die Ausrichtung und nimm noch einmal auf.
-              </p>
-              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={startAuto} className="btn btn-dark h-12">
-                  Nochmal aufnehmen
-                </button>
-                <button type="button" onClick={analyseAnyway} className="btn btn-secondary h-12">
-                  Trotzdem auswerten
-                </button>
-              </div>
-            </div>
-          )}
-
-          {phase === 'preview' && detectorReady && checks.personFound && !checks.fullBodyVisible && (
-            <p className="rounded-2xl bg-sun-soft p-4 text-sm">
-              Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Bei niedriger Kamera hilft oft auch das{' '}
-              <strong>Hochformat</strong> – der Fahrer ist höher als breit.
-            </p>
-          )}
-
-          {(phase === 'preview' || phase === 'starting') && (
-            <div className="rounded-[2rem] bg-white/70 p-5 sm:p-6">
-              <h2 className="font-display text-xl font-bold tracking-tight">Ausrichtung</h2>
-              {detectorReady ? (
-                <ul className="mt-4 flex flex-col gap-3">
-                  <CheckItem ok={checks.personFound} label="Person erkannt" hint="Stell dich mit dem Rad ins Bild." />
-                  <CheckItem
-                    ok={checks.fullBodyVisible}
-                    label="Ganzer Körper im Bild"
-                    hint="Kopf, Hände und Füße müssen sichtbar sein – Kamera weiter weg stellen."
-                  />
-                  <CheckItem
-                    ok={checks.sideView}
-                    label="Seitliche Ansicht"
-                    hint="Kamera genau seitlich zum Rad ausrichten."
-                  />
-                  {level && levelOk !== null && (
-                    <CheckItem
-                      ok={levelOk}
-                      label="Kamera gerade"
-                      hint={`Nach oben/unten geneigt: ${Math.round(level.pitch)}° · Bild schief: ${Math.round(level.roll)}° – Handy senkrecht und gerade ausrichten.`}
+              {phase === 'recording' && (
+                <>
+                  <div className="absolute top-4 left-4 flex items-center gap-2 rounded-full bg-ink/70 px-3 py-1.5 text-sm font-semibold text-cream">
+                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-brand" />
+                    Aufnahme · noch {secondsLeft} s
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 h-1.5 bg-cream/25">
+                    <div
+                      className="h-full bg-brand transition-[width] duration-1000 ease-linear"
+                      style={{ width: `${((LIVE.recordSeconds - secondsLeft) / LIVE.recordSeconds) * 100}%` }}
                     />
-                  )}
-                  <li className="flex items-start gap-3">
-                    <IconInfo className="mt-0.5 h-6 w-6 shrink-0 text-ink-soft" />
-                    <span>
-                      <span className="font-semibold">Kamera auf Tretlagerhöhe</span>
-                      <span className="block text-sm text-ink-soft">
-                        Das kann die App nicht prüfen – bitte selbst kontrollieren.
-                      </span>
-                    </span>
-                  </li>
-                </ul>
-              ) : (
-                <p className="mt-3 text-sm text-ink-soft">Die Erkennung wird geladen …</p>
+                  </div>
+                </>
+              )}
+
+              {phase === 'saving' && (
+                <div className="absolute inset-0 flex items-center justify-center bg-ink/60 text-lg font-semibold text-cream">
+                  Aufnahme fertig – wird geprüft …
+                </div>
+              )}
+
+              {phase === 'armed' && <ArmedOverlay readiness={readiness} holdProgress={holdProgress} />}
+
+              {/* Live values per revolution (preview only – exact values come from the analysis) */}
+              {(phase === 'preview' || phase === 'armed' || phase === 'recording') && liveValues && liveValues.revolutions > 0 && (
+                <LiveValuesBar values={liveValues} bikeType={bikeType} />
+              )}
+
+              {/* Live status while counting down / recording */}
+              {(phase === 'countdown' || phase === 'recording') && detectorReady && (
+                <div
+                  className={`absolute top-4 right-4 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                    checks.fullBodyVisible ? 'bg-deep text-cream' : 'bg-brand text-on-brand'
+                  }`}
+                  role="status"
+                >
+                  {checks.fullBodyVisible ? '✓ Im Bild' : checks.personFound ? 'Nicht ganz im Bild' : 'Niemand im Bild'}
+                </div>
               )}
             </div>
-          )}
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            {phase === 'preview' && (
-              <>
-                <button
-                  type="button"
-                  onClick={startAuto}
-                  disabled={!detectorReady}
-                  className="btn btn-primary h-14 text-base sm:flex-1"
+            {phase === 'preview' && source === 'local' && cameras.length > 1 && (
+              <label className="flex flex-col gap-1.5 text-sm font-semibold sm:flex-row sm:items-center sm:gap-3">
+                Kamera
+                <select
+                  value={cameraId ?? ''}
+                  onChange={(e) => void startLocalCamera(e.target.value)}
+                  className="h-11 rounded-full border border-ink/15 bg-white px-4 font-normal sm:flex-1"
                 >
-                  <span className="h-3 w-3 rounded-full bg-current" aria-hidden="true" />
-                  Starten, sobald ich bereit bin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAutoMode(false)
-                    startCountdown()
-                  }}
-                  disabled={!detectorReady}
-                  className="btn btn-secondary h-14"
-                >
-                  {allChecksOk ? 'Sofort aufnehmen' : 'Trotzdem sofort aufnehmen'}
-                </button>
-                <button type="button" onClick={turnOff} className="btn btn-secondary h-14">
-                  <IconClose className="h-5 w-5" />
-                  {source === 'phone' ? 'Handy trennen' : 'Kamera aus'}
-                </button>
-              </>
-            )}
-            {(phase === 'armed' || phase === 'countdown' || phase === 'recording') && (
-              <button type="button" onClick={cancelRecording} className="btn btn-secondary h-14 sm:flex-1">
-                <IconClose className="h-5 w-5" />
-                Abbrechen
-              </button>
+                  {cameras.map((camera, i) => (
+                    <option key={camera.deviceId || i} value={camera.deviceId}>
+                      {camera.label || `Kamera ${i + 1}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
           </div>
-          {phase === 'preview' && (
-            <p className="-mt-2 text-sm text-ink-soft">
-              Nach dem Klick steigst du in Ruhe aufs Rad. Die Aufnahme ({LIVE.recordSeconds} s) startet automatisch,
-              sobald du gut im Bild bist und gleichmäßig trittst – Pieptöne zeigen Start und Ende an. „Sofort aufnehmen“
-              startet stattdessen nach {LIVE.countdownSeconds} Sekunden Countdown.
-            </p>
-          )}
-        </>
+
+          <div className="flex flex-col gap-6">
+            {error && (
+              <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
+                {error}
+              </p>
+            )}
+
+            {rejected && phase === 'preview' && (
+              <div role="alert" className="rounded-2xl bg-brand-soft p-5">
+                <p className="font-semibold">Während der Aufnahme war kaum jemand im Bild.</p>
+                <p className="mt-1 text-sm">
+                  Eine Auswertung würde vermutlich kein Ergebnis liefern. Prüfe die Ausrichtung und nimm noch einmal auf.
+                </p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row lg:flex-col">
+                  <button type="button" onClick={startAuto} className="btn btn-dark h-12">
+                    Nochmal aufnehmen
+                  </button>
+                  <button type="button" onClick={analyseAnyway} className="btn btn-secondary h-12">
+                    Trotzdem auswerten
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {phase === 'preview' && detectorReady && checks.personFound && !checks.fullBodyVisible && (
+              <p className="rounded-2xl bg-sun-soft p-4 text-sm">
+                Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Bei niedriger Kamera hilft oft auch das{' '}
+                <strong>Hochformat</strong> – der Fahrer ist höher als breit.
+              </p>
+            )}
+
+            {(phase === 'preview' || phase === 'starting') && (
+              <div className="rounded-[2rem] bg-white/70 p-5 sm:p-6">
+                <h2 className="font-display text-xl font-bold tracking-tight">Ausrichtung</h2>
+                {detectorReady ? (
+                  <ul className="mt-4 flex flex-col gap-3">
+                    <CheckItem ok={checks.personFound} label="Person erkannt" hint="Stell dich mit dem Rad ins Bild." />
+                    <CheckItem
+                      ok={checks.fullBodyVisible}
+                      label="Ganzer Körper im Bild"
+                      hint="Kopf, Hände und Füße müssen sichtbar sein – Kamera weiter weg stellen."
+                    />
+                    <CheckItem
+                      ok={checks.sideView}
+                      label="Seitliche Ansicht"
+                      hint="Kamera genau seitlich zum Rad ausrichten."
+                    />
+                    {level && levelOk !== null && (
+                      <CheckItem
+                        ok={levelOk}
+                        label="Kamera gerade"
+                        hint={`Nach oben/unten geneigt: ${Math.round(level.pitch)}° · Bild schief: ${Math.round(level.roll)}° – Handy senkrecht und gerade ausrichten.`}
+                      />
+                    )}
+                    <li className="flex items-start gap-3">
+                      <IconInfo className="mt-0.5 h-6 w-6 shrink-0 text-ink-soft" />
+                      <span>
+                        <span className="font-semibold">Kamera auf Tretlagerhöhe</span>
+                        <span className="block text-sm text-ink-soft">
+                          Das kann die App nicht prüfen – bitte selbst kontrollieren.
+                        </span>
+                      </span>
+                    </li>
+                  </ul>
+                ) : (
+                  <p className="mt-3 text-sm text-ink-soft">Die Erkennung wird geladen …</p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+              {phase === 'preview' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={startAuto}
+                    disabled={!detectorReady}
+                    className="btn btn-primary h-14 text-base sm:flex-1 lg:flex-none"
+                  >
+                    <span className="h-3 w-3 rounded-full bg-current" aria-hidden="true" />
+                    Starten, sobald ich bereit bin
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoMode(false)
+                      startCountdown()
+                    }}
+                    disabled={!detectorReady}
+                    className="btn btn-secondary h-14"
+                  >
+                    {allChecksOk ? 'Sofort aufnehmen' : 'Trotzdem sofort aufnehmen'}
+                  </button>
+                  <button type="button" onClick={turnOff} className="btn btn-secondary h-14">
+                    <IconClose className="h-5 w-5" />
+                    {source === 'phone' ? 'Handy trennen' : 'Kamera aus'}
+                  </button>
+                </>
+              )}
+              {(phase === 'armed' || phase === 'countdown' || phase === 'recording') && (
+                <button type="button" onClick={cancelRecording} className="btn btn-secondary h-14 sm:flex-1 lg:flex-none">
+                  <IconClose className="h-5 w-5" />
+                  Abbrechen
+                </button>
+              )}
+            </div>
+            {phase === 'preview' && (
+              <p className="-mt-2 text-sm text-ink-soft">
+                Nach dem Klick steigst du in Ruhe aufs Rad. Die Aufnahme ({LIVE.recordSeconds} s) startet automatisch,
+                sobald du gut im Bild bist und gleichmäßig trittst – Pieptöne zeigen Start und Ende an. „Sofort aufnehmen“
+                startet stattdessen nach {LIVE.countdownSeconds} Sekunden Countdown.
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </FlowLayout>
   )

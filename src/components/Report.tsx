@@ -120,8 +120,11 @@ export function Report({
   const kneeStatus = knee?.rating ? STATUS[knee.rating] : null
 
   return (
-    <article className="flex flex-col gap-8">
-      <header>
+    // Large screens: report left, video with skeleton right (sticky, so chart clicks are visible).
+    // Small screens: one column; the left column wrapper is "display: contents" and `order`
+    // keeps the video between "Dein Rad" and the details, as before.
+    <article className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-x-10">
+      <header className="lg:col-span-2">
         <p className="text-sm text-ink-soft">
           {date} · {side === 'left' ? 'linke' : 'rechte'} Körperseite · Modell {MODELS[model].label}
         </p>
@@ -130,118 +133,176 @@ export function Report({
         </h1>
       </header>
 
-      {findings.length === 0 ? (
-        <section className="rounded-[2rem] bg-brand-soft p-7 sm:p-9">
-          <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
-            Bitte nochmal aufnehmen
-          </h2>
-          <p className="mt-3 max-w-xl">
-            <QualityProblem summary={summary} />
-          </p>
-          <button type="button" onClick={onReset} className="btn btn-dark mt-6 h-12 print:hidden">
-            Neue Aufnahme
-            <IconArrowRight className="h-5 w-5" strokeWidth={2} />
-          </button>
-        </section>
-      ) : (
-        <section className={`rounded-[2rem] p-7 sm:p-9 ${main.color}`}>
-          <p className="text-sm font-semibold">Auf einen Blick</p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{main.title}</h2>
-          {knee?.metric && (
-            <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-2">
-              <span className="font-display text-6xl leading-none font-bold tabular-nums">
-                {formatDegrees(knee.metric.median)}
-              </span>
-              <span className="pb-1 text-sm">
-                Kniewinkel am unteren Totpunkt
-                <br />
-                Richtwert {knee.reference}
-              </span>
-              {kneeStatus && (
-                <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold">
-                  <span aria-hidden="true">{kneeStatus.icon}</span>
-                  {kneeStatus.label}
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
+        {findings.length === 0 ? (
+          <section className="rounded-[2rem] bg-brand-soft p-7 sm:p-9">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
+              Bitte nochmal aufnehmen
+            </h2>
+            <p className="mt-3 max-w-xl">
+              <QualityProblem summary={summary} />
+            </p>
+            <button type="button" onClick={onReset} className="btn btn-dark mt-6 h-12 print:hidden">
+              Neue Aufnahme
+              <IconArrowRight className="h-5 w-5" strokeWidth={2} />
+            </button>
+          </section>
+        ) : (
+          <section className={`rounded-[2rem] p-7 sm:p-9 ${main.color}`}>
+            <p className="text-sm font-semibold">Auf einen Blick</p>
+            <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">{main.title}</h2>
+            {knee?.metric && (
+              <div className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-2">
+                <span className="font-display text-6xl leading-none font-bold tabular-nums">
+                  {formatDegrees(knee.metric.median)}
                 </span>
+                <span className="pb-1 text-sm">
+                  Kniewinkel am unteren Totpunkt
+                  <br />
+                  Richtwert {knee.reference}
+                </span>
+                {kneeStatus && (
+                  <span className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1 text-xs font-semibold">
+                    <span aria-hidden="true">{kneeStatus.icon}</span>
+                    {kneeStatus.label}
+                  </span>
+                )}
+              </div>
+            )}
+            {knee?.metric && (
+              <div className="max-w-xl">
+                <RangeBar value={knee.metric.median} spread={knee.metric.sd} range={knee.range} />
+              </div>
+            )}
+            <p className="mt-2 max-w-xl">
+              {knee?.text}{' '}
+              {rated.length > 0 && (
+                <>
+                  Insgesamt liegen <strong>{okCount} von {rated.length}</strong> bewerteten Werten im Richtwert.
+                </>
               )}
-            </div>
-          )}
-          {knee?.metric && (
-            <div className="max-w-xl">
-              <RangeBar value={knee.metric.median} spread={knee.metric.sd} range={knee.range} />
-            </div>
-          )}
-          <p className="mt-2 max-w-xl">
-            {knee?.text}{' '}
-            {rated.length > 0 && (
+            </p>
+            {saddle && (
+              <p className="mt-4 inline-block rounded-2xl bg-white/70 px-4 py-3 font-semibold">
+                Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
+              </p>
+            )}
+            {knee?.source && <p className="mt-4 text-xs opacity-80">Quelle Richtwert: {knee.source}</p>}
+          </section>
+        )}
+
+        <QualityStats summary={summary} />
+
+        <CameraWarning summary={summary} />
+
+        {isScaleMismatch(mismatch) && (
+          <p className="rounded-2xl bg-sun-soft/70 p-4 text-sm">
+            <strong>Hinweis zu den Millimeter-Angaben:</strong> Kurbellänge und Körpergröße ergeben unterschiedliche
+            Maßstäbe (Abweichung ca. {Math.round((mismatch ?? 0) * 100)} %). Mögliche Ursachen: Die Kamera stand nicht
+            genau seitlich, das Objektiv verzerrt stark (Weitwinkel) oder eine Angabe stimmt nicht. Die mm-Schätzungen
+            sind dann unsicherer – die Winkel betrifft das nicht.
+          </p>
+        )}
+
+        {findings.length > 0 && <Adjustments summary={summary} findings={findings} profile={profile} />}
+
+        {findings.length > 0 && (
+          <section className="flex flex-col gap-4">
+            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
+            {/* The knee (saddle height) is shown in the verdict above, the back angle under Aero. */}
+            <Findings findings={findings.filter((f) => f.id !== 'knee' && f.id !== 'back')} />
+          </section>
+        )}
+
+        {findings.length > 0 && (
+          <AeroSection summary={summary} back={findings.find((f) => f.id === 'back')} profile={profile} />
+        )}
+
+        {entry && <Comparison current={entry} history={history} />}
+
+        {entry && (
+          <label className="flex flex-col gap-1.5 rounded-[2rem] bg-white/60 p-6 print:hidden">
+            <span className="font-display text-lg font-bold tracking-tight">Notiz zu dieser Messung</span>
+            <input
+              type="text"
+              value={note}
+              maxLength={80}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="z. B. „vorher“ oder „Sattel +5 mm“"
+              className="h-11 rounded-full border border-ink/15 bg-white px-4"
+            />
+            <span className="text-xs text-ink-soft">Gespeichert im Verlauf – nur in diesem Browser, ohne Video.</span>
+          </label>
+        )}
+
+        <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">
+          <h2 className="font-display text-2xl font-bold tracking-tight">Dein Rad</h2>
+          <p className="mt-1 mb-5 text-sm text-ink-soft">
+            Änderungen wirken sofort auf die Hinweise oben und werden für die nächste Messung gespeichert.
+          </p>
+          <BikeProfileForm value={profile} onChange={onProfileChange} />
+        </section>
+
+        <details
+          className="group order-1 rounded-[2rem] bg-white/60 p-5 sm:p-6 lg:order-none"
+          onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
+        >
+          <summary className="cursor-pointer list-none font-display text-xl font-bold tracking-tight">
+            <span className="flex items-center justify-between">
+              Details & Diagramme
+              <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">
+                +
+              </span>
+            </span>
+          </summary>
+          <div className="mt-5 flex flex-col gap-5">
+            <MetricsTable summary={summary} />
+            {detailsOpen && (
               <>
-                Insgesamt liegen <strong>{okCount} von {rated.length}</strong> bewerteten Werten im Richtwert.
+                <p className="text-sm text-ink-soft print:hidden">
+                  Senkrechte Linien: erkannte untere Totpunkte. Tippe in ein Diagramm, um im Video an diese Stelle zu
+                  springen.
+                </p>
+                <Suspense fallback={<p className="text-sm text-ink-soft">Diagramme werden geladen …</p>}>
+                  <AngleCharts angles={angles} bdcTimes={summary.bdcTimes} onSeek={seek} />
+                </Suspense>
               </>
             )}
-          </p>
-          {saddle && (
-            <p className="mt-4 inline-block rounded-2xl bg-white/70 px-4 py-3 font-semibold">
-              Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
-            </p>
+          </div>
+        </details>
+
+        <div className={`order-1 grid gap-3 print:hidden lg:order-none ${canSaveVideo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+          <button
+            type="button"
+            onClick={onRemeasure}
+            className={`btn btn-primary h-14 text-base ${canSaveVideo ? 'sm:col-span-3' : 'sm:col-span-2'}`}
+          >
+            Eingestellt? Neu messen
+          </button>
+          <button type="button" onClick={onReset} className="btn btn-secondary h-12">
+            Neue Analyse
+          </button>
+          {canSaveVideo && (
+            <a href={videoUrl} download={fileName} className="btn btn-secondary h-12">
+              Video speichern
+            </a>
           )}
-          {knee?.source && <p className="mt-4 text-xs opacity-80">Quelle Richtwert: {knee.source}</p>}
-        </section>
-      )}
+          <button type="button" onClick={() => window.print()} className="btn btn-secondary h-12">
+            Drucken / PDF
+          </button>
+        </div>
 
-      <QualityStats summary={summary} />
+        <div className="order-1 lg:order-none">
+          <Disclaimer />
+        </div>
+      </div>
 
-      <CameraWarning summary={summary} />
-
-      {isScaleMismatch(mismatch) && (
-        <p className="rounded-2xl bg-sun-soft/70 p-4 text-sm">
-          <strong>Hinweis zu den Millimeter-Angaben:</strong> Kurbellänge und Körpergröße ergeben unterschiedliche
-          Maßstäbe (Abweichung ca. {Math.round((mismatch ?? 0) * 100)} %). Mögliche Ursachen: Die Kamera stand nicht
-          genau seitlich, das Objektiv verzerrt stark (Weitwinkel) oder eine Angabe stimmt nicht. Die mm-Schätzungen
-          sind dann unsicherer – die Winkel betrifft das nicht.
-        </p>
-      )}
-
-      {findings.length > 0 && <Adjustments summary={summary} findings={findings} profile={profile} />}
-
-      {findings.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
-          {/* The knee (saddle height) is shown in the verdict above, the back angle under Aero. */}
-          <Findings findings={findings.filter((f) => f.id !== 'knee' && f.id !== 'back')} />
-        </section>
-      )}
-
-      {findings.length > 0 && (
-        <AeroSection summary={summary} back={findings.find((f) => f.id === 'back')} profile={profile} />
-      )}
-
-      {entry && <Comparison current={entry} history={history} />}
-
-      {entry && (
-        <label className="flex flex-col gap-1.5 rounded-[2rem] bg-white/60 p-6 print:hidden">
-          <span className="font-display text-lg font-bold tracking-tight">Notiz zu dieser Messung</span>
-          <input
-            type="text"
-            value={note}
-            maxLength={80}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder="z. B. „vorher“ oder „Sattel +5 mm“"
-            className="h-11 rounded-full border border-ink/15 bg-white px-4"
-          />
-          <span className="text-xs text-ink-soft">Gespeichert im Verlauf – nur in diesem Browser, ohne Video.</span>
-        </label>
-      )}
-
-      <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">
-        <h2 className="font-display text-2xl font-bold tracking-tight">Dein Rad</h2>
-        <p className="mt-1 mb-5 text-sm text-ink-soft">
-          Änderungen wirken sofort auf die Hinweise oben und werden für die nächste Messung gespeichert.
-        </p>
-        <BikeProfileForm value={profile} onChange={onProfileChange} />
-      </section>
-
-      <section className="flex flex-col gap-3 print:hidden">
+      <section className="flex flex-col gap-3 print:hidden lg:sticky lg:top-20">
         <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Deine Aufnahme</h2>
-        <VideoPlayer src={videoUrl} frames={result.frames} side={side} videoRef={videoRef} />
+        {/* Limit the height of portrait videos so the sticky column fits on the screen. */}
+        <div className="mx-auto w-full" style={{ maxWidth: result.height > 0 ? `calc(60vh * ${result.width / result.height})` : undefined }}>
+          <VideoPlayer src={videoUrl} frames={result.frames} side={side} videoRef={videoRef} />
+        </div>
         <p className="text-sm text-ink-soft">
           Farbig hervorgehoben ist die Körperseite, die zur Kamera zeigt. Graue Punkte wurden zu unsicher erkannt und
           zählen nicht mit.
@@ -254,57 +315,6 @@ export function Report({
           )}
         </p>
       </section>
-
-      <details
-        className="group rounded-[2rem] bg-white/60 p-5 sm:p-6"
-        onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
-      >
-        <summary className="cursor-pointer list-none font-display text-xl font-bold tracking-tight">
-          <span className="flex items-center justify-between">
-            Details & Diagramme
-            <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">
-              +
-            </span>
-          </span>
-        </summary>
-        <div className="mt-5 flex flex-col gap-5">
-          <MetricsTable summary={summary} />
-          {detailsOpen && (
-            <>
-              <p className="text-sm text-ink-soft print:hidden">
-                Senkrechte Linien: erkannte untere Totpunkte. Tippe in ein Diagramm, um im Video an diese Stelle zu
-                springen.
-              </p>
-              <Suspense fallback={<p className="text-sm text-ink-soft">Diagramme werden geladen …</p>}>
-                <AngleCharts angles={angles} bdcTimes={summary.bdcTimes} onSeek={seek} />
-              </Suspense>
-            </>
-          )}
-        </div>
-      </details>
-
-      <div className={`grid gap-3 print:hidden ${canSaveVideo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
-        <button
-          type="button"
-          onClick={onRemeasure}
-          className={`btn btn-primary h-14 text-base ${canSaveVideo ? 'sm:col-span-3' : 'sm:col-span-2'}`}
-        >
-          Eingestellt? Neu messen
-        </button>
-        <button type="button" onClick={onReset} className="btn btn-secondary h-12">
-          Neue Analyse
-        </button>
-        {canSaveVideo && (
-          <a href={videoUrl} download={fileName} className="btn btn-secondary h-12">
-            Video speichern
-          </a>
-        )}
-        <button type="button" onClick={() => window.print()} className="btn btn-secondary h-12">
-          Drucken / PDF
-        </button>
-      </div>
-
-      <Disclaimer />
     </article>
   )
 }

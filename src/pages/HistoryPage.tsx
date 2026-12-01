@@ -19,14 +19,14 @@ export function HistoryPage({ history, onDelete, onClear }: Props) {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pt-2 pb-16">
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-5 pt-2 pb-16">
         <a href={href('home')} className="-mb-2 flex w-fit items-center gap-1 text-sm text-ink-soft hover:text-ink">
           <IconArrowLeft className="h-4 w-4" />
           Startseite
         </a>
         <div>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Dein Verlauf</h1>
-          <p className="mt-3 text-ink-soft">
+          <p className="mt-3 max-w-2xl text-ink-soft">
             Gespeichert sind nur die Messwerte – keine Videos – und nur in diesem Browser auf diesem Gerät.
           </p>
         </div>
@@ -40,7 +40,7 @@ export function HistoryPage({ history, onDelete, onClear }: Props) {
           </div>
         ) : (
           <>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {history.map((m) => (
                 <li key={m.id} className="rounded-[2rem] bg-white/80 p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">

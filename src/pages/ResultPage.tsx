@@ -125,7 +125,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
         <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
           {state.kind === 'error' ? 'Das hat nicht geklappt' : 'Einen Moment …'}
         </h1>
-        <p className="mt-3 text-lg text-ink-soft">
+        <p className="mt-3 max-w-2xl text-lg text-ink-soft">
           {state.kind === 'error'
             ? state.message
             : 'Dein Video wird jetzt Bild für Bild ausgewertet – direkt auf deinem Gerät. Lass die Seite dabei geöffnet.'}
@@ -139,7 +139,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
           </a>
         </div>
       ) : (
-        <div className="rounded-[2rem] bg-white/70 p-6" aria-live="polite">
+        <div className="rounded-[2rem] bg-white/70 p-6 lg:max-w-3xl" aria-live="polite">
           <ol className="flex flex-col gap-4">
             {STAGES.map((label, i) => {
               const done = i < stageIndex

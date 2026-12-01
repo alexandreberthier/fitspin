@@ -58,22 +58,24 @@ export function StartPage({ model, onModelChange, profile, onProfileChange }: Pr
         </a>
       </div>
 
-      <details className="group rounded-[2rem] bg-white/60 p-5 sm:p-6" open={!profile.bikeType || !profile.crankLengthMm}>
-        <summary className="cursor-pointer list-none">
-          <span className="flex items-center justify-between gap-3">
-            <span>
-              <span className="block font-display text-xl font-bold tracking-tight">Dein Rad</span>
-              <span className="block text-sm text-ink-soft">Optional – damit die Hinweise genauer werden (z. B. in Millimetern).</span>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <details className="group rounded-[2rem] bg-white/60 p-5 sm:p-6" open={!profile.bikeType || !profile.crankLengthMm}>
+          <summary className="cursor-pointer list-none">
+            <span className="flex items-center justify-between gap-3">
+              <span>
+                <span className="block font-display text-xl font-bold tracking-tight">Dein Rad</span>
+                <span className="block text-sm text-ink-soft">Optional – damit die Hinweise genauer werden (z. B. in Millimetern).</span>
+              </span>
+              <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
             </span>
-            <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
-          </span>
-        </summary>
-        <div className="mt-5">
-          <BikeProfileForm value={profile} onChange={onProfileChange} />
-        </div>
-      </details>
+          </summary>
+          <div className="mt-5">
+            <BikeProfileForm value={profile} onChange={onProfileChange} />
+          </div>
+        </details>
 
-      {!isMobileDevice() && <PhoneHandoff />}
+        {!isMobileDevice() && <PhoneHandoff />}
+      </div>
 
       <details className="group rounded-[1.5rem] bg-white/60 p-5">
         <summary className="cursor-pointer list-none font-semibold marker:hidden">

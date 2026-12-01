@@ -18,7 +18,8 @@ export function FlowLayout({ step, back, children }: Props) {
   return (
     <>
       <SiteHeader showCta={false} />
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-5 pt-2 pb-16 print:max-w-none print:p-0">
+      {/* Same width as the header and the landing page; pages use the room for columns on large screens. */}
+      <main className="mx-auto flex max-w-6xl flex-col gap-6 px-5 pt-2 pb-16 print:max-w-none print:p-0">
         <ol className="flex items-center gap-2 print:hidden" aria-label="Fortschritt">
           {STEPS.map((label, i) => {
             const done = i < step
