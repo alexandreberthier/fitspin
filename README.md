@@ -14,15 +14,36 @@ npm test         # Tests
 npm run build    # fertige statische Website in dist/
 ```
 
-## Modell herunterladen
+## Modelle
 
-Die Modelldateien sind zu groß für Git und müssen einmalig manuell geladen werden:
+Die beiden MediaPipe-Modelle liegen im Repo unter `public/models/` (damit der Build z. B. auf Vercel ohne
+Zusatzschritt funktioniert). Ausgewertet wird immer mit `heavy` (genauer); `full` (schneller) nutzt nur die
+Live-Vorschau, damit Ausrichtungs-Check und Auto-Start auch am Handy flüssig laufen.
+
+Quelle (falls sie neu geladen werden müssen):
 
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
 
-Beide unter `public/models/` ablegen. Ausgewertet wird immer mit `heavy` (genauer); `full` (schneller) nutzt
-nur die Live-Vorschau, damit Ausrichtungs-Check und Auto-Start auch am Handy flüssig laufen.
+## Test-Version online (GitHub + Vercel)
+
+1. Code liegt in einem (privaten) GitHub-Repo, Branch `main`.
+2. Auf vercel.com mit GitHub anmelden → „Add New… → Project“ → Repo importieren. Vercel erkennt Vite selbst
+   (Build: `npm run build`, Ausgabe: `dist`) – einfach „Deploy“.
+3. Danach baut Vercel bei jedem Push auf `main` automatisch neu.
+
+Hinweise für die Test-Phase:
+
+- Die Seite ist für Suchmaschinen gesperrt (`robots`-Meta-Tag in `index.html` und `public/robots.txt`).
+  Vor einer öffentlichen Veröffentlichung entfernen.
+- „Handy als Kamera für den PC“ gibt es online nicht (braucht den Entwicklungsserver) und wird automatisch
+  ausgeblendet. Alles andere – Webcam, Handy-Kamera direkt, Video-Upload – funktioniert.
+- Beim ersten Aufruf lädt die App ca. 30–50 MB (Modelle + Erkennung); am Handy besser im WLAN.
+
+## Lizenzen von Drittanbietern
+
+- MediaPipe Tasks Vision (WASM-Laufzeit) und die Pose-Landmarker-Modelle von Google: Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Mit dem Handy filmen
 

@@ -1,0 +1,3 @@
+# Test phase: please do not index (remove for the public launch, also the robots meta tag in index.html).
+User-agent: *
+Disallow: /

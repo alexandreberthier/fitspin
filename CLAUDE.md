@@ -121,4 +121,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Überstände bei 360 px; Videos > 60 s werden nur in der Mitte (60 s) ausgewertet; Restzeit-Anzeige;
   Bildschirm bleibt während der Auswertung an.
 - Ablauf-Seiten so breit wie die Startseite; am PC Spalten (Bericht mit mitlaufendem Video rechts).
+- Test-Hosting: GitHub-Repo + Vercel (baut automatisch bei Push auf `main`). Modelle liegen dafür im Repo.
+  Seite per robots-Meta/robots.txt für Suchmaschinen gesperrt (Test-Phase). Online fehlt nur „Handy als Kamera
+  für den PC“ (automatisch ausgeblendet). Produktions-Build lokal als statische Seite getestet (01.12.2026).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).
