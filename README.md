@@ -29,6 +29,12 @@ Beide unter `public/models/` ablegen.
 2. Am PC die angezeigte https-Adresse öffnen und die Zertifikatswarnung bestätigen (Test-Zertifikat).
 3. „Analyse starten“ → QR-Code mit dem Handy scannen (Handy im selben WLAN), Warnung dort ebenfalls bestätigen.
 
+### Handy als Kamera für den PC
+
+Im Live-Modus am PC „Handy als Kamera“ wählen und den QR-Code scannen: Das Handy filmt, Bild und Auswertung
+laufen am PC. Das Video geht direkt im WLAN vom Handy zum PC; der Entwicklungsserver vermittelt nur die Verbindung.
+Funktioniert deshalb nur mit `npm run dev:handy`.
+
 ## Ablauf der Analyse
 
 1. Video wird hochgeladen oder live aufgenommen (Kamera-Vorschau mit Ausrichtungs-Check, 20 s Aufnahme).

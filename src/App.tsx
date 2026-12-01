@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LandingPage } from './pages/LandingPage'
 import { LivePage } from './pages/LivePage'
+import { PhoneCameraPage } from './pages/PhoneCameraPage'
 import { ResultPage, type VideoSession } from './pages/ResultPage'
 import { StartPage } from './pages/StartPage'
 import { UploadPage } from './pages/UploadPage'
@@ -42,6 +43,8 @@ function App() {
       )
     case 'video':
       return <UploadPage onSelect={(file) => analyse({ url: URL.createObjectURL(file), name: file.name, source: 'upload' })} />
+    case 'camera':
+      return <PhoneCameraPage />
     case 'result':
       return session ? <ResultPage session={session} model={model} /> : null
     default:

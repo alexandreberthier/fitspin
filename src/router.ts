@@ -2,7 +2,7 @@
 // button works and pages can be linked (e.g. from a QR code) without a server.
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'start' | 'live' | 'video' | 'result'
+export type Route = 'home' | 'start' | 'live' | 'video' | 'result' | 'camera'
 
 const PATHS: Record<Route, string> = {
   home: '/',
@@ -10,16 +10,24 @@ const PATHS: Record<Route, string> = {
   live: '/analyse/live',
   video: '/analyse/video',
   result: '/analyse/ergebnis',
+  /** Phone used as a camera for the desktop: #/kamera?raum=<id> */
+  camera: '/kamera',
 }
 
 function parse(hash: string): Route {
-  const path = hash.replace(/^#/, '').replace(/\/+$/, '') || '/'
+  const path = hash.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/'
   const match = (Object.keys(PATHS) as Route[]).find((route) => PATHS[route] === path)
   return match ?? 'home'
 }
 
 export function href(route: Route): string {
   return `#${PATHS[route]}`
+}
+
+/** Query parameters inside the hash, e.g. "raum" in #/kamera?raum=abc. */
+export function hashParam(name: string): string | null {
+  const query = window.location.hash.split('?')[1]
+  return query ? new URLSearchParams(query).get(name) : null
 }
 
 export function navigate(route: Route, options: { replace?: boolean } = {}): void {

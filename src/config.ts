@@ -95,6 +95,11 @@ export const LIVE = {
   checkPassShare: 0.7,
   /** Recording bitrate; high enough for clean frames when seeking during analysis. */
   videoBitsPerSecond: 5_000_000,
+  /** Phone spirit level: camera tilt (up/down) and horizon tilt up to this many
+   *  degrees count as "level". Technical tolerance for small sensor noise. */
+  levelToleranceDeg: 3,
+  /** Maximum bitrate for the live phone → desktop video (local network). */
+  phoneStreamBitrate: 8_000_000,
 } as const
 
 export type ModelVariant = 'heavy' | 'full'

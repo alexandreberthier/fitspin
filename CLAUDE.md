@@ -30,6 +30,7 @@ src/
   config.ts         # ALLE Richtwerte und Schwellen zentral, mit Quellenkommentar
   components/       # UI: Upload, Videoplayer mit Skelett-Overlay (Canvas), Diagramme, Bericht
   pages/            # Seiten: Landingpage, Analyse-Ablauf
+  live/             # Live-Modus: Handy als Kamera (WebRTC, Vermittlung über den Dev-Server), Wasserwaage
   router.ts         # einfache Navigation über die Adresse (#/analyse)
   App.tsx
 public/models/
@@ -102,4 +103,6 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Ausrichtungs-Check, neuer Bericht, QR-Code fürs Handy (`npm run dev:handy`).
 - Live-Modus und Handy-Weg nur mit simulierter Kamera bzw. simulierter WLAN-Adresse getestet – Test mit echter
   Kamera/echtem Handy steht aus.
-- Als Nächstes: Test mit echten Videos/Handy, dann Meilenstein 6 (KOPS-Näherung, Veröffentlichung).
+- Handy als Kamera für den PC (QR-Code, WebRTC) funktioniert nur mit dem Dev-Server (Vermittlung). Für die
+  Veröffentlichung als statische Website muss dafür noch eine Lösung gefunden werden (offen).
+- Als Nächstes: „Dein Rad“ (Radtyp, Kurbellänge), mm-Schätzungen Sattel/Lenker, Einstell-Anleitungen.

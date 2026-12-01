@@ -2,9 +2,15 @@ import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
 import { LIVE, PLAUSIBILITY, type ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
-import { IconCheck, IconClose, IconInfo, IconRecord, IconSwitch } from '../components/icons'
+import { IconCheck, IconClose, IconInfo, IconRecord } from '../components/icons'
+import { PhoneQr, PhoneQrHelp } from '../components/PhoneHandoff'
 import { checkAlignment, stableChecks, type AlignmentStatus, type StableChecks } from '../lib/alignment'
+import { isLevel, type Level } from '../lib/level'
 import { beep, createAudio } from '../lib/sound'
+import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
+import { startViewer, type LinkStatus } from '../live/phoneLink'
+import { createRoomId, signalingAvailable } from '../live/signaling'
+import { usePhoneUrl } from '../live/usePhoneUrl'
 import {
   cameraSupport,
   fileExtension,
@@ -17,8 +23,10 @@ import {
 import { drawSkeleton } from '../pose/drawSkeleton'
 import { UserFacingError } from '../pose/errors'
 import { href } from '../router'
+import { isMobileDevice } from '../settings'
 
-type Phase = 'intro' | 'starting' | 'preview' | 'countdown' | 'recording' | 'saving'
+type Phase = 'intro' | 'phone-waiting' | 'starting' | 'preview' | 'countdown' | 'recording' | 'saving'
+type Source = 'local' | 'phone'
 
 interface Props {
   model: ModelVariant
@@ -26,6 +34,7 @@ interface Props {
 }
 
 const NO_CHECKS: StableChecks = { personFound: false, fullBodyVisible: false, sideView: false }
+const CAMERA_STORAGE_KEY = 'bike-fitting:camera'
 
 const SETUP = [
   'Rad auf die Rolle stellen.',
@@ -34,17 +43,41 @@ const SETUP = [
   'Gutes Licht und eng anliegende Kleidung.',
 ]
 
-/** Step 2 (live): camera preview with skeleton and set-up checks, countdown, recording. */
+function savedCameraId(): string | undefined {
+  try {
+    return localStorage.getItem(CAMERA_STORAGE_KEY) ?? undefined
+  } catch {
+    return undefined
+  }
+}
+
+function saveCameraId(id: string | undefined) {
+  try {
+    if (id) localStorage.setItem(CAMERA_STORAGE_KEY, id)
+  } catch {
+    // not remembered then
+  }
+}
+
+/** Step 2 (live): camera (own or phone) with skeleton and set-up checks, countdown, recording. */
 export function LivePage({ model, onRecorded }: Props) {
   const support = cameraSupport()
+  const desktop = !isMobileDevice()
+  const phoneOption = desktop && signalingAvailable()
+
   const [phase, setPhase] = useState<Phase>('intro')
+  const [source, setSource] = useState<Source>('local')
   const [error, setError] = useState<string | null>(null)
   const [detectorReady, setDetectorReady] = useState(false)
   const [checks, setChecks] = useState<StableChecks>(NO_CHECKS)
+  const [level, setLevel] = useState<Level | null>(null)
   const [secondsLeft, setSecondsLeft] = useState(0)
   const [aspect, setAspect] = useState(16 / 9)
   const [cameras, setCameras] = useState<MediaDeviceInfo[]>([])
-  const [cameraIndex, setCameraIndex] = useState(0)
+  const [cameraId, setCameraId] = useState<string | undefined>()
+  const [room, setRoom] = useState<string | null>(null)
+  const [linkStatus, setLinkStatus] = useState<LinkStatus>('waiting')
+  const [rejected, setRejected] = useState<{ blob: Blob; name: string } | null>(null)
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -58,18 +91,26 @@ export function LivePage({ model, onRecorded }: Props) {
   const audioRef = useRef<AudioContext | null>(null)
   const recordingRef = useRef<ReturnType<typeof startRecording> | null>(null)
   const releaseWakeLockRef = useRef<() => void>(() => {})
+  const stopViewerRef = useRef<(() => void) | null>(null)
+  const stopLevelRef = useRef<(() => void) | null>(null)
+  /** Current phase for callbacks from the phone link (they outlive a single render). */
+  const phaseRef = useRef<Phase>('intro')
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
   /** Live detection statistics during the recording (for the quick check afterwards). */
   const recordingActiveRef = useRef(false)
   const recordStatsRef = useRef({ frames: 0, person: 0 })
-  const [rejected, setRejected] = useState<{ blob: Blob; name: string } | null>(null)
 
-  // Release camera, detector and timers when leaving the page.
+  // Release camera, phone link, detector and timers when leaving the page.
   useEffect(
     () => () => {
       loopIdRef.current++
       window.clearInterval(timerRef.current)
       void recordingRef.current?.stop()
       stopStream(streamRef.current)
+      stopViewerRef.current?.()
+      stopLevelRef.current?.()
       landmarkerRef.current?.close()
       landmarkerRef.current = null
       void audioRef.current?.close()
@@ -139,60 +180,120 @@ export function LivePage({ model, onRecorded }: Props) {
     schedule()
   }
 
-  const startCamera = async (deviceId?: string) => {
-    setError(null)
-    setPhase('starting')
+  /** Shows a camera stream (own camera or phone), then loads the detector and starts it. */
+  const attachStream = async (stream: MediaStream) => {
     stopDetection()
+    streamRef.current = stream
+    setPhase('starting')
+    // The <video> is rendered once the phase is 'starting'.
+    while (!videoRef.current) await new Promise(requestAnimationFrame)
+    const video = videoRef.current
+    video.srcObject = stream
+    await video.play()
+    // Remote streams may need a moment until the first frame arrives.
+    for (let i = 0; i < 30 && video.videoWidth < 16; i++) await new Promise((r) => setTimeout(r, 100))
+    if (video.videoWidth < 16 || video.videoHeight < 16) {
+      // Happens e.g. with a covered or blocked webcam.
+      throw new UserFacingError(
+        'Die Kamera liefert kein Bild. Ist sie abgedeckt oder von einem anderen Programm belegt? Probier es danach noch einmal.',
+      )
+    }
+    setAspect(video.videoWidth / video.videoHeight)
+    setPhase('preview')
+    releaseWakeLockRef.current()
+    releaseWakeLockRef.current = await keepScreenOn()
+
+    if (!landmarkerRef.current) {
+      const { createPoseLandmarker } = await import('../pose/landmarker')
+      landmarkerRef.current = await createPoseLandmarker(model)
+      setDetectorReady(true)
+    }
+    startDetection()
+  }
+
+  const fail = (e: unknown, fallback: string) => {
+    if (e) console.error(e)
+    stopDetection()
+    stopStream(streamRef.current)
+    streamRef.current = null
+    stopViewerRef.current?.()
+    stopViewerRef.current = null
+    setError(e instanceof UserFacingError ? e.message : fallback)
+    setPhase('intro')
+  }
+
+  /** Own camera of this device (webcam, or the phone camera when the app runs on the phone). */
+  const startLocalCamera = async (deviceId?: string) => {
+    setError(null)
+    setSource('local')
+    setPhase('starting')
+    // On phones the spirit level needs permission – only possible in this click handler (iOS).
+    if (!desktop && !stopLevelRef.current) {
+      void requestMotionPermission().then((ok) => {
+        if (ok) stopLevelRef.current = watchLevel(setLevel)
+      })
+    }
     try {
       stopStream(streamRef.current)
-      const stream = await openCamera(deviceId)
-      streamRef.current = stream
-      // The <video> is rendered once the phase is no longer 'intro'.
-      while (!videoRef.current) await new Promise(requestAnimationFrame)
-      const video = videoRef.current
-      video.srcObject = stream
-      await video.play()
-      if (video.videoWidth < 16 || video.videoHeight < 16) {
-        // Happens e.g. with a covered or blocked webcam.
-        throw new UserFacingError(
-          'Die Kamera liefert kein Bild. Ist sie abgedeckt oder von einem anderen Programm belegt? Probier es danach noch einmal.',
-        )
+      const wanted = deviceId ?? savedCameraId()
+      let stream: MediaStream
+      try {
+        stream = await openCamera(wanted)
+      } catch (e) {
+        if (!wanted || e instanceof UserFacingError) throw e
+        stream = await openCamera() // remembered camera no longer available
       }
-      setAspect(video.videoWidth / video.videoHeight)
-      setPhase('preview')
+      const id = stream.getVideoTracks()[0]?.getSettings().deviceId
+      setCameraId(id)
+      saveCameraId(id)
       setCameras(await listCameras())
-      releaseWakeLockRef.current()
-      releaseWakeLockRef.current = await keepScreenOn()
-
-      if (!landmarkerRef.current) {
-        const { createPoseLandmarker } = await import('../pose/landmarker')
-        landmarkerRef.current = await createPoseLandmarker(model)
-        setDetectorReady(true)
-      }
-      startDetection()
+      await attachStream(stream)
     } catch (e) {
-      console.error(e)
-      stopStream(streamRef.current)
-      streamRef.current = null
-      setError(e instanceof UserFacingError ? e.message : 'Die Kamera konnte nicht gestartet werden.')
-      setPhase('intro')
+      fail(e, 'Die Kamera konnte nicht gestartet werden.')
     }
   }
 
-  const switchCamera = () => {
-    if (cameras.length < 2) return
-    const next = (cameraIndex + 1) % cameras.length
-    setCameraIndex(next)
-    void startCamera(cameras[next].deviceId)
+  /** Phone as camera: show a QR code and wait for the phone to connect. */
+  const startPhone = () => {
+    setError(null)
+    setSource('phone')
+    setLevel(null)
+    const id = createRoomId()
+    setRoom(id)
+    setPhase('phone-waiting')
+    stopViewerRef.current?.()
+    stopViewerRef.current = startViewer(id, {
+      onStatus: (status) => {
+        setLinkStatus(status)
+        if (status === 'disconnected' && phaseRef.current !== 'phone-waiting') {
+          fail(null, 'Die Verbindung zum Handy wurde getrennt. Starte die Verbindung neu.')
+        }
+      },
+      onLevel: setLevel,
+      onStream: (stream) => {
+        attachStream(stream).catch((e) => fail(e, 'Das Handybild konnte nicht angezeigt werden.'))
+      },
+    })
   }
 
   const turnOff = () => {
     stopDetection()
     stopStream(streamRef.current)
     streamRef.current = null
+    stopViewerRef.current?.()
+    stopViewerRef.current = null
     releaseWakeLockRef.current()
     setChecks(NO_CHECKS)
+    setRejected(null)
     setPhase('intro')
+  }
+
+  const leaveCamera = () => {
+    stopDetection()
+    stopStream(streamRef.current)
+    streamRef.current = null
+    stopViewerRef.current?.()
+    stopViewerRef.current = null
   }
 
   const finishRecording = async () => {
@@ -215,17 +316,13 @@ export function LivePage({ model, onRecorded }: Props) {
       setPhase('preview')
       return
     }
-    stopDetection()
-    stopStream(streamRef.current)
-    streamRef.current = null
+    leaveCamera()
     onRecorded(blob, name)
   }
 
   const analyseAnyway = () => {
     if (!rejected) return
-    stopDetection()
-    stopStream(streamRef.current)
-    streamRef.current = null
+    leaveCamera()
     onRecorded(rejected.blob, rejected.name)
   }
 
@@ -289,11 +386,15 @@ export function LivePage({ model, onRecorded }: Props) {
     setPhase('preview')
   }
 
-  const cameraOn = phase !== 'intro'
-  const allChecksOk = checks.personFound && checks.fullBodyVisible && checks.sideView
+  const cameraOn = phase !== 'intro' && phase !== 'phone-waiting'
+  const levelOk = level ? isLevel(level, LIVE.levelToleranceDeg) : null
+  const allChecksOk = checks.personFound && checks.fullBodyVisible && checks.sideView && levelOk !== false
 
   return (
-    <FlowLayout step={1} back={phase === 'intro' ? { route: 'start', label: 'Andere Aufnahmeart' } : undefined}>
+    <FlowLayout
+      step={1}
+      back={phase === 'intro' ? { route: 'start', label: 'Andere Aufnahmeart' } : undefined}
+    >
       <div>
         <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Live mit Kamera</h1>
         {phase === 'intro' && (
@@ -321,10 +422,34 @@ export function LivePage({ model, onRecorded }: Props) {
           )}
 
           {support === 'ok' ? (
-            <button type="button" onClick={() => void startCamera()} className="btn btn-primary h-14 text-base">
-              <IconRecord className="h-5 w-5" />
-              Kamera einschalten
-            </button>
+            <div className={`grid gap-3 ${phoneOption ? 'sm:grid-cols-2' : ''}`}>
+              <button
+                type="button"
+                onClick={() => void startLocalCamera()}
+                className="flex flex-col items-start rounded-[2rem] bg-coral p-6 text-left transition hover:bg-coral-dark"
+              >
+                <IconRecord className="h-8 w-8" />
+                <span className="mt-4 font-display text-xl font-bold tracking-tight">
+                  {desktop ? 'Webcam verwenden' : 'Kamera einschalten'}
+                </span>
+                <span className="mt-1 text-sm text-ink/80">
+                  {desktop ? 'Kamera dieses Computers – auswählbar, falls du mehrere hast.' : 'Kamera dieses Handys.'}
+                </span>
+              </button>
+              {phoneOption && (
+                <button
+                  type="button"
+                  onClick={startPhone}
+                  className="flex flex-col items-start rounded-[2rem] bg-butter p-6 text-left transition hover:brightness-95"
+                >
+                  <PhoneIcon />
+                  <span className="mt-4 font-display text-xl font-bold tracking-tight">Handy als Kamera</span>
+                  <span className="mt-1 text-sm text-ink/80">
+                    Das Handy filmt, Bild und Auswertung siehst du hier am PC. Verbindung per QR-Code im WLAN.
+                  </span>
+                </button>
+              )}
+            </div>
           ) : (
             <div role="alert" className="rounded-2xl bg-butter p-5 text-sm">
               {support === 'insecure' ? (
@@ -349,13 +474,26 @@ export function LivePage({ model, onRecorded }: Props) {
         </>
       )}
 
+      {phase === 'phone-waiting' && room && (
+        <PhoneWaiting room={room} status={linkStatus} onCancel={turnOff} />
+      )}
+
       {cameraOn && (
         <>
           <div
             className="relative mx-auto w-full overflow-hidden rounded-[2rem] bg-ink"
             style={{ aspectRatio: aspect, maxWidth: `calc(65vh * ${aspect})` }}
           >
-            <video ref={videoRef} muted playsInline className="absolute inset-0 h-full w-full object-cover" />
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              onResize={(e) => {
+                const v = e.currentTarget
+                if (v.videoWidth > 16 && v.videoHeight > 16) setAspect(v.videoWidth / v.videoHeight)
+              }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
             <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
 
             {(phase === 'starting' || (phase === 'preview' && !detectorReady)) && (
@@ -407,6 +545,23 @@ export function LivePage({ model, onRecorded }: Props) {
             )}
           </div>
 
+          {phase === 'preview' && source === 'local' && cameras.length > 1 && (
+            <label className="flex flex-col gap-1.5 text-sm font-semibold sm:flex-row sm:items-center sm:gap-3">
+              Kamera
+              <select
+                value={cameraId ?? ''}
+                onChange={(e) => void startLocalCamera(e.target.value)}
+                className="h-11 rounded-full border border-ink/15 bg-white px-4 font-normal sm:flex-1"
+              >
+                {cameras.map((camera, i) => (
+                  <option key={camera.deviceId || i} value={camera.deviceId}>
+                    {camera.label || `Kamera ${i + 1}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {error && (
             <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
               {error}
@@ -453,6 +608,13 @@ export function LivePage({ model, onRecorded }: Props) {
                     label="Seitliche Ansicht"
                     hint="Kamera genau seitlich zum Rad ausrichten."
                   />
+                  {level && levelOk !== null && (
+                    <CheckItem
+                      ok={levelOk}
+                      label="Kamera gerade"
+                      hint={`Nach oben/unten geneigt: ${Math.round(level.pitch)}° · Bild schief: ${Math.round(level.roll)}° – Handy senkrecht und gerade ausrichten.`}
+                    />
+                  )}
                   <li className="flex items-start gap-3">
                     <IconInfo className="mt-0.5 h-6 w-6 shrink-0 text-ink-soft" />
                     <span>
@@ -481,15 +643,9 @@ export function LivePage({ model, onRecorded }: Props) {
                   <span className="h-3 w-3 rounded-full bg-ink" aria-hidden="true" />
                   {allChecksOk ? 'Aufnahme starten' : 'Trotzdem aufnehmen'}
                 </button>
-                {cameras.length > 1 && (
-                  <button type="button" onClick={switchCamera} className="btn btn-secondary h-14">
-                    <IconSwitch className="h-5 w-5" />
-                    Kamera wechseln
-                  </button>
-                )}
                 <button type="button" onClick={turnOff} className="btn btn-secondary h-14">
                   <IconClose className="h-5 w-5" />
-                  Kamera aus
+                  {source === 'phone' ? 'Handy trennen' : 'Kamera aus'}
                 </button>
               </>
             )}
@@ -509,6 +665,45 @@ export function LivePage({ model, onRecorded }: Props) {
         </>
       )}
     </FlowLayout>
+  )
+}
+
+/** QR code for the phone and connection status while waiting. */
+function PhoneWaiting({ room, status, onCancel }: { room: string; status: LinkStatus; onCancel: () => void }) {
+  const url = usePhoneUrl(`${href('camera')}?raum=${room}`)
+  return (
+    <section className="grid gap-6 rounded-[2rem] bg-white/70 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
+      <PhoneQr state={url} className="h-52 w-52" />
+      <div>
+        <h2 className="font-display text-2xl font-bold tracking-tight">Handy verbinden</h2>
+        {url.kind === 'ready' && (
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
+            <li>Handy ins selbe WLAN wie diesen PC.</li>
+            <li>QR-Code mit der Handy-Kamera scannen.</li>
+            <li>Am Handy „Kamera starten und verbinden“ tippen.</li>
+          </ol>
+        )}
+        <PhoneQrHelp state={url} />
+        <p className="mt-4 flex items-center gap-2 text-sm font-semibold" role="status">
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${status === 'connecting' ? 'animate-pulse bg-coral' : 'bg-line'}`}
+          />
+          {status === 'connecting' ? 'Verbinde mit dem Handy …' : 'Warte auf das Handy …'}
+        </p>
+        <button type="button" onClick={onCancel} className="btn btn-secondary mt-4 h-11">
+          Abbrechen
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function PhoneIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M10.5 18.5h3" strokeLinecap="round" />
+    </svg>
   )
 }
 

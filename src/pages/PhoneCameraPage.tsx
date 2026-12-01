@@ -1,0 +1,190 @@
+import { useEffect, useRef, useState } from 'react'
+import { LIVE } from '../config'
+import { IconCheck, IconRecord, IconSwitch, LogoMark } from '../components/icons'
+import { isLevel, type Level } from '../lib/level'
+import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
+import { startCameraSender, type CameraLink, type LinkStatus } from '../live/phoneLink'
+import { signalingAvailable } from '../live/signaling'
+import { cameraSupport, keepScreenOn, stopStream } from '../pose/camera'
+import { UserFacingError } from '../pose/errors'
+import { hashParam } from '../router'
+
+const STATUS_TEXT: Record<LinkStatus, string> = {
+  waiting: 'Warte auf den PC …',
+  connecting: 'Verbinde …',
+  connected: 'Verbunden – das Bild ist am PC zu sehen',
+  disconnected: 'Verbindung getrennt',
+}
+
+/** Opens the phone camera; facing 'environment' = rear camera. */
+async function openPhoneCamera(facing: 'environment' | 'user'): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      audio: false,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      throw new UserFacingError('Der Kamerazugriff wurde nicht erlaubt. Erlaube ihn in den Browser-Einstellungen.')
+    }
+    throw error
+  }
+}
+
+/** Phone side of "Handy als Kamera": streams the camera to the desktop. */
+export function PhoneCameraPage() {
+  const room = hashParam('raum')
+  const [running, setRunning] = useState(false)
+  const [status, setStatus] = useState<LinkStatus>('waiting')
+  const [error, setError] = useState<string | null>(null)
+  const [level, setLevel] = useState<Level | null>(null)
+  const [facing, setFacing] = useState<'environment' | 'user'>('environment')
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const linkRef = useRef<CameraLink | null>(null)
+  const cleanupRef = useRef<(() => void)[]>([])
+
+  useEffect(
+    () => () => {
+      cleanupRef.current.forEach((fn) => fn())
+      linkRef.current?.stop()
+      stopStream(streamRef.current)
+    },
+    [],
+  )
+
+  const start = async () => {
+    if (!room) return
+    setError(null)
+    // Both permissions must be requested directly in the click handler (iOS).
+    const motionAllowed = requestMotionPermission()
+    try {
+      const stream = await openPhoneCamera(facing)
+      streamRef.current = stream
+      const video = videoRef.current
+      if (video) {
+        video.srcObject = stream
+        await video.play().catch(() => {})
+      }
+      linkRef.current = startCameraSender(room, stream, setStatus)
+      setRunning(true)
+      cleanupRef.current.push(await keepScreenOn())
+      if (await motionAllowed) {
+        cleanupRef.current.push(
+          watchLevel((reading) => {
+            setLevel(reading)
+            linkRef.current?.sendLevel(reading)
+          }),
+        )
+      }
+    } catch (e) {
+      console.error(e)
+      setError(e instanceof UserFacingError ? e.message : 'Die Kamera konnte nicht gestartet werden.')
+    }
+  }
+
+  const switchCamera = async () => {
+    const next = facing === 'environment' ? 'user' : 'environment'
+    try {
+      const stream = await openPhoneCamera(next)
+      const track = stream.getVideoTracks()[0]
+      await linkRef.current?.replaceVideoTrack(track)
+      stopStream(streamRef.current)
+      streamRef.current = stream
+      if (videoRef.current) videoRef.current.srcObject = stream
+      setFacing(next)
+    } catch (e) {
+      console.error(e)
+      setError('Die andere Kamera konnte nicht geöffnet werden.')
+    }
+  }
+
+  const levelOk = level ? isLevel(level, LIVE.levelToleranceDeg) : null
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 p-5">
+      <header className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
+        <LogoMark className="h-7 w-7 text-coral" strokeWidth={2} />
+        Bike-Fitting · Handy als Kamera
+      </header>
+
+      {!room || cameraSupport() !== 'ok' || !signalingAvailable() ? (
+        <p role="alert" className="rounded-2xl bg-peach p-5">
+          {!room
+            ? 'Dieser Link ist unvollständig. Scanne den QR-Code am PC bitte erneut.'
+            : cameraSupport() === 'insecure'
+              ? 'Die Kamera braucht eine sichere Verbindung (HTTPS). Starte die App am PC mit „npm.cmd run dev:handy“.'
+              : !signalingAvailable()
+                ? 'Diese Funktion gibt es nur, solange die App am PC mit „npm.cmd run dev:handy“ läuft.'
+                : 'Dieser Browser kann die Kamera nicht verwenden.'}
+        </p>
+      ) : (
+        <>
+          <div className="relative overflow-hidden rounded-[2rem] bg-ink">
+            <video ref={videoRef} muted playsInline className="block aspect-video h-auto w-full object-cover" />
+            {running && (
+              <span
+                className={`absolute top-3 left-3 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                  status === 'connected' ? 'bg-forest text-cream' : 'bg-cream text-ink'
+                }`}
+                role="status"
+              >
+                {STATUS_TEXT[status]}
+              </span>
+            )}
+          </div>
+
+          {!running ? (
+            <>
+              <p className="text-lg">
+                Stell das Handy <strong>seitlich zum Rad auf Tretlagerhöhe</strong>, gerade und so weit weg, dass du
+                komplett im Bild bist. Das Bild und die Auswertung siehst du dann am PC.
+              </p>
+              <button type="button" onClick={() => void start()} className="btn btn-primary h-14 text-base">
+                <IconRecord className="h-5 w-5" />
+                Kamera starten und verbinden
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="rounded-[2rem] bg-white/70 p-5">
+                <h2 className="font-display text-xl font-bold tracking-tight">Wasserwaage</h2>
+                {level && levelOk !== null ? (
+                  <div className="mt-3 flex items-start gap-3">
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                        levelOk ? 'bg-forest text-cream' : 'bg-coral text-ink'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {levelOk ? <IconCheck className="h-4 w-4" strokeWidth={3} /> : '!'}
+                    </span>
+                    <div>
+                      <p className="font-semibold">{levelOk ? 'Kamera steht gerade' : 'Kamera noch nicht gerade'}</p>
+                      <p className="text-sm text-ink-soft">
+                        Nach oben/unten geneigt: {Math.round(level.pitch)}° · Bild schief: {Math.round(level.roll)}°
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-soft">Keine Lagesensor-Daten – bitte selbst gerade ausrichten.</p>
+                )}
+              </div>
+              <button type="button" onClick={() => void switchCamera()} className="btn btn-secondary h-12">
+                <IconSwitch className="h-5 w-5" />
+                {facing === 'environment' ? 'Zur Frontkamera wechseln' : 'Zur Rückkamera wechseln'}
+              </button>
+              <p className="text-sm text-ink-soft">Lass diese Seite geöffnet und das Display an, solange du filmst.</p>
+            </>
+          )}
+
+          {error && (
+            <p role="alert" className="rounded-2xl bg-peach p-4 text-sm">
+              {error}
+            </p>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
