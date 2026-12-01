@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
-import { MODELS, type ModelVariant } from '../config'
+import { ANALYSIS, MODELS, type ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck } from '../components/icons'
 import { Report } from '../components/Report'
+import { keepScreenOn } from '../pose/camera'
 import { UserFacingError } from '../pose/errors'
 import type { ProcessResult } from '../pose/processVideo'
 import { href, navigate } from '../router'
+import { formatClock, formatRemaining } from '../lib/format'
 import type { SavedMeasurement } from '../lib/history'
+import { RemainingTimeEstimator } from '../lib/progress'
+import type { TimeWindow } from '../lib/videoWindow'
 import type { BikeProfile } from '../settings'
 
 export interface VideoSession {
@@ -21,7 +25,7 @@ export interface VideoSession {
 
 type State =
   | { kind: 'loading' }
-  | { kind: 'detecting'; progress: number }
+  | { kind: 'detecting'; progress: number; remainingSeconds: number | null }
   | { kind: 'done'; result: ProcessResult }
   | { kind: 'error'; message: string }
 
@@ -39,19 +43,33 @@ const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
 /** Steps 3 + 4: process the video, then show the report. */
 export function ResultPage({ session, model, profile, onProfileChange, history, onSave }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const [partial, setPartial] = useState<{ window: TimeWindow; duration: number } | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
+    let releaseScreen = () => {}
     const run = async () => {
       setState({ kind: 'loading' })
+      setPartial(null)
+      const estimator = new RemainingTimeEstimator()
+      // Phones would switch the screen off during a long analysis, and the browser
+      // then pauses the page – keep it on until the analysis is finished.
+      releaseScreen = await keepScreenOn()
+      if (controller.signal.aborted) releaseScreen()
       try {
         // MediaPipe is large; it is only loaded when a video is analysed.
         const { processVideo } = await import('../pose/processVideo')
         const result = await processVideo(session.url, {
           model,
           signal: controller.signal,
-          onStage: (stage) => stage === 'detecting' && setState({ kind: 'detecting', progress: 0 }),
-          onProgress: (progress) => setState({ kind: 'detecting', progress }),
+          onWindow: (window, duration) => setPartial(window.end - window.start < duration ? { window, duration } : null),
+          onStage: (stage) => stage === 'detecting' && setState({ kind: 'detecting', progress: 0, remainingSeconds: null }),
+          onProgress: (progress) =>
+            setState({
+              kind: 'detecting',
+              progress,
+              remainingSeconds: estimator.update(progress, performance.now() / 1000),
+            }),
         })
         setState({ kind: 'done', result })
       } catch (error) {
@@ -64,10 +82,15 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
               ? error.message
               : 'Die Auswertung ist fehlgeschlagen. Probiere es noch einmal oder wähle in den Einstellungen das Modell „Schnell (full)“.',
         })
+      } finally {
+        releaseScreen()
       }
     }
     void run()
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      releaseScreen()
+    }
   }, [session, model])
 
   if (state.kind === 'done') {
@@ -94,6 +117,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
 
   const stageIndex = state.kind === 'loading' ? 0 : state.kind === 'detecting' ? 1 : -1
   const progress = state.kind === 'detecting' ? state.progress : 0
+  const remaining = state.kind === 'detecting' ? state.remainingSeconds : null
 
   return (
     <FlowLayout step={2}>
@@ -140,6 +164,7 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
           <div
             className="mt-6 h-2.5 overflow-hidden rounded-full bg-line"
             role="progressbar"
+            aria-label="Fortschritt der Auswertung"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
@@ -147,8 +172,16 @@ export function ResultPage({ session, model, profile, onProfileChange, history, 
             <div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${progress * 100}%` }} />
           </div>
           <p className="mt-4 text-sm text-ink-soft">
-            Modell: {MODELS[model].label}. Je nach Gerät dauert das ein bis wenige Minuten.
+            Modell: {MODELS[model].label}
+            {remaining !== null ? ` · ${formatRemaining(remaining)}` : '. Je nach Gerät dauert das ein bis wenige Minuten.'}
           </p>
+          {partial && (
+            <p className="mt-2 text-sm text-ink-soft">
+              Dein Video ist {formatClock(partial.duration)} Min. lang. Ausgewertet wird nur die Mitte (
+              {formatClock(partial.window.start)}–{formatClock(partial.window.end)}) – das sind weit mehr als die nötigen{' '}
+              {ANALYSIS.minRevolutions} Umdrehungen und geht deutlich schneller.
+            </p>
+          )}
           <a href={href('start')} className="btn btn-secondary mt-5 h-11">
             Abbrechen
           </a>

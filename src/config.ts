@@ -86,6 +86,11 @@ export const ANALYSIS = {
   /** Frames per second at which the video is sampled (technical parameter). */
   sampleFps: 30,
 
+  /** Longer videos are only analysed for this many seconds from the middle, so the
+   *  analysis stays fast on phones. 60 s at a normal cadence are far more than
+   *  `minRevolutions` (technical parameter). */
+  maxAnalysisSeconds: 60,
+
   /** Centred moving-average window (in frames) for smoothing landmarks
    *  (technical parameter, odd number). */
   smoothingWindow: 5,

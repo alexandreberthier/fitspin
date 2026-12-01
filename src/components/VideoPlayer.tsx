@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ANALYSIS } from '../config'
+import { frameIndexAt } from '../lib/videoWindow'
 import { drawSkeleton } from '../pose/drawSkeleton'
 import type { PoseFrame, Side } from '../pose/landmarks'
 
@@ -38,8 +39,9 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
         canvas.width = w
         canvas.height = h
       }
-      const index = Math.min(frames.length - 1, Math.max(0, Math.round(video.currentTime * fps)))
-      drawSkeleton(ctx, frames[index]?.landmarks ?? null, side)
+      // Outside the analysed part of a long video there is no skeleton to draw.
+      const index = frameIndexAt(video.currentTime, frames[0]?.time ?? 0, frames.length, fps)
+      drawSkeleton(ctx, index >= 0 ? frames[index].landmarks : null, side)
     }
 
     // The poses are pre-computed, so the overlay only has to look up the frame

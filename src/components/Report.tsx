@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { MODELS, type ModelVariant } from '../config'
 import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
 import { formatRange, isScaleMismatch, measurementScale, saddleHeightChange, scaleMismatch } from '../lib/adjust'
-import { formatDegrees } from '../lib/format'
+import { formatClock, formatDegrees } from '../lib/format'
 import { measurementFromSummary, type SavedMeasurement } from '../lib/history'
 import { chooseSide } from '../lib/side'
 import { STATUS } from '../lib/status'
@@ -245,6 +245,13 @@ export function Report({
         <p className="text-sm text-ink-soft">
           Farbig hervorgehoben ist die Körperseite, die zur Kamera zeigt. Graue Punkte wurden zu unsicher erkannt und
           zählen nicht mit.
+          {result.window.end - result.window.start < result.duration && (
+            <>
+              {' '}
+              Ausgewertet wurde der Abschnitt {formatClock(result.window.start)}–{formatClock(result.window.end)} deines
+              Videos; nur dort ist das Skelett eingezeichnet.
+            </>
+          )}
         </p>
       </section>
 

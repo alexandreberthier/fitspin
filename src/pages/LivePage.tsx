@@ -505,7 +505,7 @@ export function LivePage({ model, bikeType, onRecorded }: Props) {
                 <span className="mt-4 font-display text-xl font-bold tracking-tight">
                   {desktop ? 'Webcam verwenden' : 'Kamera einschalten'}
                 </span>
-                <span className="mt-1 text-sm opacity-80">
+                <span className="mt-1 text-sm">
                   {desktop ? 'Kamera dieses Computers – auswählbar, falls du mehrere hast.' : 'Kamera dieses Handys.'}
                 </span>
               </button>

@@ -1,4 +1,5 @@
 import { ANALYSIS, type ModelVariant } from '../config'
+import { analysisWindow, type TimeWindow } from '../lib/videoWindow'
 import { createPoseLandmarker } from './landmarker'
 import type { PoseFrame } from './landmarks'
 
@@ -9,13 +10,18 @@ export interface ProcessOptions {
   onProgress?: (fraction: number) => void
   /** Called when processing enters a new stage (for user feedback). */
   onStage?: (stage: 'loading' | 'detecting') => void
+  /** Called once the video length is known: which part of it is analysed. */
+  onWindow?: (window: TimeWindow, duration: number) => void
 }
 
 export interface ProcessResult {
   frames: PoseFrame[]
   width: number
   height: number
+  /** Length of the whole video in seconds. */
   duration: number
+  /** Analysed part of the video (long videos are only analysed partly). */
+  window: TimeWindow
 }
 
 function waitForEvent(target: HTMLVideoElement, event: string, signal?: AbortSignal): Promise<void> {
@@ -50,7 +56,8 @@ async function seek(video: HTMLVideoElement, time: number, signal?: AbortSignal)
 }
 
 /**
- * Runs pose detection on the whole video at an even sampling rate by seeking
+ * Runs pose detection on the video (long videos: only the middle part, see
+ * `analysisWindow`) at an even sampling rate by seeking
  * frame by frame. This is independent of playback speed and device
  * performance, so every analysis sees the same frames.
  *
@@ -58,7 +65,7 @@ async function seek(video: HTMLVideoElement, time: number, signal?: AbortSignal)
  * they increase strictly, as MediaPipe's VIDEO mode requires.
  */
 export async function processVideo(src: string, options: ProcessOptions): Promise<ProcessResult> {
-  const { model, fps = ANALYSIS.sampleFps, signal, onProgress, onStage } = options
+  const { model, fps = ANALYSIS.sampleFps, signal, onProgress, onStage, onWindow } = options
 
   const video = document.createElement('video')
   video.muted = true
@@ -90,15 +97,17 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
       throw new Error('Die Videolänge konnte nicht ermittelt werden.')
     }
 
+    const window = analysisWindow(duration, ANALYSIS.maxAnalysisSeconds)
+    onWindow?.(window, duration)
     onStage?.('detecting')
     const step = 1 / fps
-    const total = Math.floor(duration / step)
+    const total = Math.floor((window.end - window.start) / step)
     const frames: PoseFrame[] = []
     let lastTimestamp = -1
 
     for (let i = 0; i < total; i++) {
       signal?.throwIfAborted()
-      const time = i * step
+      const time = window.start + i * step
       await seek(video, time, signal)
 
       const timestamp = Math.max(Math.round(time * 1000), lastTimestamp + 1)
@@ -112,7 +121,7 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
       onProgress?.((i + 1) / total)
     }
 
-    return { frames, width: video.videoWidth, height: video.videoHeight, duration }
+    return { frames, width: video.videoWidth, height: video.videoHeight, duration, window }
   } finally {
     landmarker.close()
     video.removeAttribute('src')
