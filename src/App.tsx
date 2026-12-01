@@ -39,6 +39,7 @@ function App() {
       return (
         <LivePage
           model={model}
+          bikeType={profile.bikeType}
           onRecorded={(blob, name) => analyse({ url: URL.createObjectURL(blob), name, source: 'live', blob })}
         />
       )

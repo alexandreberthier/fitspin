@@ -1,11 +1,16 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
-import { LIVE, PLAUSIBILITY, type ModelVariant } from '../config'
+import { ANALYSIS, LIVE, PLAUSIBILITY, REFERENCE, type ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck, IconClose, IconInfo, IconRecord } from '../components/icons'
 import { PhoneQr, PhoneQrHelp } from '../components/PhoneHandoff'
 import { checkAlignment, stableChecks, type AlignmentStatus, type StableChecks } from '../lib/alignment'
+import { rate } from '../lib/analysis'
+import { formatDegrees } from '../lib/format'
+import { backAngle, hipAngle, kneeFlexion } from '../lib/geometry'
 import { isLevel, type Level } from '../lib/level'
+import { LiveRevolutionTracker, type LiveValues } from '../lib/liveCycle'
+import { STATUS } from '../lib/status'
 import { beep, createAudio } from '../lib/sound'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
 import { startViewer, type LinkStatus } from '../live/phoneLink'
@@ -21,15 +26,17 @@ import {
   stopStream,
 } from '../pose/camera'
 import { drawSkeleton } from '../pose/drawSkeleton'
+import { LANDMARK_INDEX, type Landmark } from '../pose/landmarks'
 import { UserFacingError } from '../pose/errors'
 import { href } from '../router'
-import { isMobileDevice } from '../settings'
+import { isMobileDevice, type BikeType } from '../settings'
 
 type Phase = 'intro' | 'phone-waiting' | 'starting' | 'preview' | 'countdown' | 'recording' | 'saving'
 type Source = 'local' | 'phone'
 
 interface Props {
   model: ModelVariant
+  bikeType: BikeType | null
   onRecorded: (video: Blob, name: string) => void
 }
 
@@ -60,7 +67,7 @@ function saveCameraId(id: string | undefined) {
 }
 
 /** Step 2 (live): camera (own or phone) with skeleton and set-up checks, countdown, recording. */
-export function LivePage({ model, onRecorded }: Props) {
+export function LivePage({ model, bikeType, onRecorded }: Props) {
   const support = cameraSupport()
   const desktop = !isMobileDevice()
   const phoneOption = desktop && signalingAvailable()
@@ -78,6 +85,7 @@ export function LivePage({ model, onRecorded }: Props) {
   const [room, setRoom] = useState<string | null>(null)
   const [linkStatus, setLinkStatus] = useState<LinkStatus>('waiting')
   const [rejected, setRejected] = useState<{ blob: Blob; name: string } | null>(null)
+  const [liveValues, setLiveValues] = useState<LiveValues | null>(null)
 
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -101,6 +109,7 @@ export function LivePage({ model, onRecorded }: Props) {
   /** Live detection statistics during the recording (for the quick check afterwards). */
   const recordingActiveRef = useRef(false)
   const recordStatsRef = useRef({ frames: 0, person: 0 })
+  const trackerRef = useRef<LiveRevolutionTracker | null>(null)
 
   // Release camera, phone link, detector and timers when leaving the page.
   useEffect(
@@ -137,6 +146,10 @@ export function LivePage({ model, onRecorded }: Props) {
     if (!video || !canvas || !ctx) return
     const loopId = ++loopIdRef.current
     historyRef.current = []
+    trackerRef.current ??= new LiveRevolutionTracker()
+    trackerRef.current.reset()
+    setLiveValues(null)
+    const tracker = trackerRef.current
 
     const schedule = () => {
       if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(step)
@@ -167,12 +180,16 @@ export function LivePage({ model, onRecorded }: Props) {
           canvas.height = h
         }
         drawSkeleton(ctx, landmarks, status.side ?? 'right')
+        if (landmarks && status.side) {
+          feedTracker(tracker, landmarks, status.side, video.videoWidth, video.videoHeight, timestamp / 1000)
+        }
 
         // Update the checklist a few times per second, not on every frame.
         const now = performance.now()
         if (now - lastUiUpdateRef.current > 200) {
           lastUiUpdateRef.current = now
           setChecks(stableChecks(historyRef.current))
+          setLiveValues(tracker.values())
         }
       }
       schedule()
@@ -532,6 +549,11 @@ export function LivePage({ model, onRecorded }: Props) {
               </div>
             )}
 
+            {/* Live values per revolution (preview only – exact values come from the analysis) */}
+            {(phase === 'preview' || phase === 'recording') && liveValues && liveValues.revolutions > 0 && (
+              <LiveValuesBar values={liveValues} bikeType={bikeType} />
+            )}
+
             {/* Live status while counting down / recording */}
             {(phase === 'countdown' || phase === 'recording') && detectorReady && (
               <div
@@ -724,5 +746,69 @@ function CheckItem({ ok, label, hint }: { ok: boolean; label: string; hint: stri
         {!ok && <span className="block text-sm text-ink-soft">{hint}</span>}
       </span>
     </li>
+  )
+}
+
+/** Feeds the live per-revolution tracker with the angles of the camera-facing side. */
+function feedTracker(
+  tracker: LiveRevolutionTracker,
+  landmarks: Landmark[],
+  side: 'left' | 'right',
+  width: number,
+  height: number,
+  time: number,
+) {
+  const idx = LANDMARK_INDEX[side]
+  const px = (i: number) => {
+    const p = landmarks[i]
+    return p && p.visibility >= ANALYSIS.minVisibility ? { x: p.x * width, y: p.y * height } : null
+  }
+  const hip = px(idx.hip)
+  const knee = px(idx.knee)
+  const ankle = px(idx.ankle)
+  if (!hip || !knee || !ankle) return
+  const shoulder = px(idx.shoulder)
+  const shank = Math.hypot(knee.x - ankle.x, knee.y - ankle.y)
+  tracker.push(
+    {
+      time,
+      ankleY: ankle.y,
+      knee: kneeFlexion(hip, knee, ankle),
+      hip: shoulder ? hipAngle(shoulder, hip, knee) : null,
+      back: shoulder ? backAngle(hip, shoulder) : null,
+    },
+    PLAUSIBILITY.minAnkleTravelToShank * shank,
+  )
+}
+
+/** Live values of the last revolutions, shown on top of the camera picture. */
+function LiveValuesBar({ values, bikeType }: { values: LiveValues; bikeType: BikeType | null }) {
+  const items: { label: string; value: number | null; rating: ReturnType<typeof rate> | null }[] = [
+    {
+      label: 'Knie unten',
+      value: values.kneeAtBdc,
+      rating: values.kneeAtBdc !== null ? rate(values.kneeAtBdc, REFERENCE.kneeFlexionAtBdc) : null,
+    },
+    {
+      label: 'Hüfte oben',
+      value: values.hipAtTdc,
+      rating: values.hipAtTdc !== null && bikeType === 'road' ? rate(values.hipAtTdc, REFERENCE.hipAngleAtTdc) : null,
+    },
+    {
+      label: 'Rücken',
+      value: values.back,
+      rating: values.back !== null && bikeType === 'tt' ? rate(values.back, REFERENCE.triBackAngle) : null,
+    },
+  ]
+  return (
+    <div className="absolute inset-x-3 bottom-4 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+      <span className="rounded-full bg-coral px-2.5 py-1 text-xs font-bold text-ink">LIVE</span>
+      {items.map(({ label, value, rating }) => (
+        <span key={label} className="rounded-full bg-ink/75 px-3 py-1 font-semibold whitespace-nowrap text-cream">
+          {label} {value !== null ? formatDegrees(value) : '–'}
+          {rating && <span className="ml-1" aria-label={STATUS[rating].label}>{STATUS[rating].icon}</span>}
+        </span>
+      ))}
+    </div>
   )
 }
