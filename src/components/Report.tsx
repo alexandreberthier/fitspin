@@ -5,7 +5,7 @@ import { formatDegrees } from '../lib/format'
 import { chooseSide } from '../lib/side'
 import { STATUS } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
-import { MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
+import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
 import { RangeBar } from './RangeBar'
@@ -75,13 +75,15 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
         <p className="text-sm text-ink-soft">
           {date} · {side === 'left' ? 'linke' : 'rechte'} Körperseite · Modell {MODELS[model].label}
         </p>
-        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">Dein Ergebnis</h1>
+        <h1 className="mt-2 font-display text-4xl font-bold tracking-tight sm:text-5xl">
+          {findings.length > 0 ? 'Dein Ergebnis' : 'Keine Auswertung möglich'}
+        </h1>
       </header>
 
       {findings.length === 0 ? (
         <section className="rounded-[2rem] bg-peach p-7 sm:p-9">
           <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
-            Noch kein verlässliches Ergebnis
+            Bitte nochmal aufnehmen
           </h2>
           <p className="mt-3 max-w-xl">
             <QualityProblem summary={summary} />
@@ -130,6 +132,8 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
       )}
 
       <QualityStats summary={summary} />
+
+      <CameraWarning summary={summary} />
 
       {findings.length > 0 && (
         <section className="flex flex-col gap-4">

@@ -12,14 +12,18 @@ export interface Range {
 
 export const REFERENCE = {
   /** Knee flexion at bottom dead centre, DYNAMIC measurement (video).
-   *  Source: CLAUDE.md. (A static measurement would be 25–35°.) */
+   *  Source: CLAUDE.md. Background: the static range 25–35° goes back to
+   *  Holmes et al. (1994). Dynamic knee flexion at 6 o'clock is larger than
+   *  static – Bini & Hume (2016, Human Movement) report ~8.2°, which matches
+   *  33–43°; a Vicon study (AUT, 15 subjects) found +5.4° and suggests 30–40°. */
   kneeFlexionAtBdc: { min: 33, max: 43 } satisfies Range,
 
   /** Ankle plantarflexion at bottom dead centre, approx. 5–15°. Source: CLAUDE.md. */
   anklePlantarflexionAtBdc: { min: 5, max: 15 } satisfies Range,
 
   /** Hip angle (shoulder–hip–knee) at top dead centre, road bike, approx. 55–65°.
-   *  Source: CLAUDE.md. */
+   *  Source: CLAUDE.md. Background: listed in a review of recommended positions
+   *  as practitioner guidance (Burt 2014), not validated by controlled studies. */
   hipAngleAtTdc: { min: 55, max: 65 } satisfies Range,
 
   /** Shoulder angle (trunk–upper arm), approx. 90°. Source: CLAUDE.md.
@@ -50,6 +54,26 @@ export const ANALYSIS = {
   /** A half revolution (segment above/below the mean ankle height) must span at
    *  least this many frames to count; suppresses jitter (technical parameter). */
   minHalfCycleFrames: 4,
+} as const
+
+/** Plausibility checks against "fake" revolutions (e.g. someone standing next to
+ *  the bike). ALL values are TECHNICAL parameters, not fitting reference values. */
+export const PLAUSIBILITY = {
+  /** Revolutions outside this cadence range are ignored. */
+  minCadenceRpm: 30,
+  maxCadenceRpm: 150,
+  /** A revolution may differ from the median revolution duration by at most this share. */
+  maxPeriodDeviation: 0.3,
+  /** Vertical ankle travel per revolution must be at least this share of the shank
+   *  length (on a bike it is roughly twice the crank length ≈ 0.8 × shank). */
+  minAnkleTravelToShank: 0.3,
+  /** Shape of the ankle path (horizontal ÷ vertical extent). A side-on, level camera
+   *  sees roughly a circle (≈ 1); outside this range the camera is probably not
+   *  side-on (too narrow) or tilted (too flat). */
+  pathAspect: { min: 0.75, max: 1.33 },
+  /** Live mode: if a person was found in less than this share of the frames during
+   *  recording, the analysis is skipped and the user asked to record again. */
+  minLivePersonShare: 0.3,
 } as const
 
 /** Live camera mode. ALL values here are TECHNICAL parameters for usability,

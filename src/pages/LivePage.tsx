@@ -1,6 +1,6 @@
 import type { PoseLandmarker } from '@mediapipe/tasks-vision'
 import { useEffect, useRef, useState } from 'react'
-import { LIVE, type ModelVariant } from '../config'
+import { LIVE, PLAUSIBILITY, type ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck, IconClose, IconInfo, IconRecord, IconSwitch } from '../components/icons'
 import { checkAlignment, stableChecks, type AlignmentStatus, type StableChecks } from '../lib/alignment'
@@ -29,8 +29,8 @@ const NO_CHECKS: StableChecks = { personFound: false, fullBodyVisible: false, si
 
 const SETUP = [
   'Rad auf die Rolle stellen.',
-  'Handy oder Webcam genau seitlich zum Rad, auf Höhe des Tretlagers.',
-  'So weit weg, dass du komplett ins Bild passt – am besten im Querformat.',
+  'Kamera genau seitlich zum Rad, auf Höhe des Tretlagers (z. B. auf Büchern oder einem Mini-Stativ) und gerade – nicht nach oben oder unten geneigt.',
+  'So weit weg, dass du komplett ins Bild passt (oft 2–3 m). Bei niedriger Kamera passt im Hochformat meist mehr vom Fahrer ins Bild.',
   'Gutes Licht und eng anliegende Kleidung.',
 ]
 
@@ -58,6 +58,10 @@ export function LivePage({ model, onRecorded }: Props) {
   const audioRef = useRef<AudioContext | null>(null)
   const recordingRef = useRef<ReturnType<typeof startRecording> | null>(null)
   const releaseWakeLockRef = useRef<() => void>(() => {})
+  /** Live detection statistics during the recording (for the quick check afterwards). */
+  const recordingActiveRef = useRef(false)
+  const recordStatsRef = useRef({ frames: 0, person: 0 })
+  const [rejected, setRejected] = useState<{ blob: Blob; name: string } | null>(null)
 
   // Release camera, detector and timers when leaving the page.
   useEffect(
@@ -108,6 +112,10 @@ export function LivePage({ model, onRecorded }: Props) {
         const landmarks = pose ? pose.map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 })) : null
         const status = checkAlignment(landmarks, video.videoWidth / video.videoHeight)
         historyRef.current = [...historyRef.current.slice(-(LIVE.checkWindow - 1)), status]
+        if (recordingActiveRef.current) {
+          recordStatsRef.current.frames++
+          if (status.personFound) recordStatsRef.current.person++
+        }
 
         const rect = video.getBoundingClientRect()
         const dpr = window.devicePixelRatio || 1
@@ -191,14 +199,34 @@ export function LivePage({ model, onRecorded }: Props) {
     const recording = recordingRef.current
     if (!recording) return
     recordingRef.current = null
+    recordingActiveRef.current = false
     setPhase('saving')
     const blob = await recording.stop()
     beep(audioRef.current, 880, 0.15)
     window.setTimeout(() => beep(audioRef.current, 1320, 0.25), 180)
+    const time = new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[/:]/g, '-')
+    const name = `Live-Aufnahme ${time}.${fileExtension(recording.mimeType)}`
+
+    // Quick check with the live detections: if hardly anyone was in the picture,
+    // the long analysis would only end with "no result" – ask first.
+    const { frames, person } = recordStatsRef.current
+    if (frames >= 10 && person / frames < PLAUSIBILITY.minLivePersonShare) {
+      setRejected({ blob, name })
+      setPhase('preview')
+      return
+    }
+    stopDetection()
     stopStream(streamRef.current)
     streamRef.current = null
-    const time = new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[/:]/g, '-')
-    onRecorded(blob, `Live-Aufnahme ${time}.${fileExtension(recording.mimeType)}`)
+    onRecorded(blob, name)
+  }
+
+  const analyseAnyway = () => {
+    if (!rejected) return
+    stopDetection()
+    stopStream(streamRef.current)
+    streamRef.current = null
+    onRecorded(rejected.blob, rejected.name)
   }
 
   const beginRecording = () => {
@@ -213,8 +241,11 @@ export function LivePage({ model, onRecorded }: Props) {
       return
     }
     beep(audioRef.current, 1320, 0.35)
-    // Pause detection while recording so the video stays smooth on phones.
-    stopDetection()
+    // Detection keeps running during the recording: it shows the skeleton and
+    // warns when the rider leaves the picture. The recording itself is encoded
+    // by the browser independently of this loop.
+    recordStatsRef.current = { frames: 0, person: 0 }
+    recordingActiveRef.current = true
     setPhase('recording')
     let left = LIVE.recordSeconds
     setSecondsLeft(left)
@@ -230,6 +261,7 @@ export function LivePage({ model, onRecorded }: Props) {
 
   const startCountdown = () => {
     setError(null)
+    setRejected(null)
     // Audio must be created in the click handler (browser autoplay rules).
     audioRef.current ??= createAudio()
     void audioRef.current?.resume()
@@ -252,9 +284,9 @@ export function LivePage({ model, onRecorded }: Props) {
     window.clearInterval(timerRef.current)
     const recording = recordingRef.current
     recordingRef.current = null
+    recordingActiveRef.current = false
     void recording?.stop() // discard
     setPhase('preview')
-    startDetection()
   }
 
   const cameraOn = phase !== 'intro'
@@ -358,7 +390,19 @@ export function LivePage({ model, onRecorded }: Props) {
 
             {phase === 'saving' && (
               <div className="absolute inset-0 flex items-center justify-center bg-ink/60 text-lg font-semibold text-cream">
-                Aufnahme fertig – wird ausgewertet …
+                Aufnahme fertig – wird geprüft …
+              </div>
+            )}
+
+            {/* Live status while counting down / recording */}
+            {(phase === 'countdown' || phase === 'recording') && detectorReady && (
+              <div
+                className={`absolute top-4 right-4 rounded-full px-3 py-1.5 text-sm font-semibold ${
+                  checks.fullBodyVisible ? 'bg-forest text-cream' : 'bg-coral text-ink'
+                }`}
+                role="status"
+              >
+                {checks.fullBodyVisible ? '✓ Im Bild' : checks.personFound ? 'Nicht ganz im Bild' : 'Niemand im Bild'}
               </div>
             )}
           </div>
@@ -369,9 +413,27 @@ export function LivePage({ model, onRecorded }: Props) {
             </p>
           )}
 
-          {aspect < 1 && phase === 'preview' && (
+          {rejected && phase === 'preview' && (
+            <div role="alert" className="rounded-2xl bg-peach p-5">
+              <p className="font-semibold">Während der Aufnahme war kaum jemand im Bild.</p>
+              <p className="mt-1 text-sm">
+                Eine Auswertung würde vermutlich kein Ergebnis liefern. Prüfe die Ausrichtung und nimm noch einmal auf.
+              </p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={startCountdown} className="btn btn-dark h-12">
+                  Nochmal aufnehmen
+                </button>
+                <button type="button" onClick={analyseAnyway} className="btn btn-secondary h-12">
+                  Trotzdem auswerten
+                </button>
+              </div>
+            </div>
+          )}
+
+          {phase === 'preview' && detectorReady && checks.personFound && !checks.fullBodyVisible && (
             <p className="rounded-2xl bg-butter p-4 text-sm">
-              Tipp: Dreh das Handy ins <strong>Querformat</strong> – dann passt das Rad besser ins Bild.
+              Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Bei niedriger Kamera hilft oft auch das{' '}
+              <strong>Hochformat</strong> – der Fahrer ist höher als breit.
             </p>
           )}
 

@@ -28,26 +28,49 @@ export function QualityStats({ summary }: { summary: CycleSummary }) {
   )
 }
 
-/** Explains why there is no result (no person / too few revolutions); null if all is fine. */
+/** Explains why there is no reliable result; null if all is fine. */
 export function QualityProblem({ summary }: { summary: CycleSummary }) {
-  if (summary.validFrameShare === 0) {
-    return (
-      <>
-        Im Video wurde keine Person sicher erkannt. Achte darauf, dass du seitlich und vollständig im Bild bist und
-        das Licht gut ist.
-      </>
-    )
+  switch (summary.problem) {
+    case 'no-person':
+      return (
+        <>
+          Im Video wurde keine Person sicher erkannt. Achte darauf, dass du seitlich und vollständig im Bild bist und
+          das Licht gut ist.
+        </>
+      )
+    case 'not-pedalling':
+      return (
+        <>
+          Die Bewegung im Video sieht nicht nach gleichmäßigem Treten aus – z. B. wenn jemand neben dem Rad steht
+          oder die Trittfrequenz stark schwankt. Nimm erneut auf und tritt dabei gleichmäßig im normalen Tempo.
+        </>
+      )
+    case 'too-few':
+      return (
+        <>
+          Es wurden nur {summary.revolutions.length} vollständige Kurbelumdrehungen sicher erkannt – für eine
+          verlässliche Auswertung braucht es mindestens {ANALYSIS.minRevolutions}. Nimm länger auf und achte darauf,
+          dass Hüfte, Knie und Knöchel durchgehend gut sichtbar sind.
+        </>
+      )
+    default:
+      return null
   }
-  if (!summary.enoughRevolutions) {
-    return (
-      <>
-        Es wurden nur {summary.revolutions.length} vollständige Kurbelumdrehungen sicher erkannt – für eine
-        verlässliche Auswertung braucht es mindestens {ANALYSIS.minRevolutions}. Nimm länger auf und achte darauf,
-        dass Hüfte, Knie und Knöchel durchgehend gut sichtbar sind.
-      </>
-    )
-  }
-  return null
+}
+
+/** Hint if the shape of the ankle path suggests a camera that is not side-on or tilted. */
+export function CameraWarning({ summary }: { summary: CycleSummary }) {
+  if (!summary.cameraWarning || summary.pathAspect === null) return null
+  const tooNarrow = summary.pathAspect < 1
+  return (
+    <p className="rounded-2xl bg-butter/70 p-4 text-sm">
+      <strong>Hinweis zur Kamera:</strong>{' '}
+      {tooNarrow
+        ? 'Der Weg deines Fußes erscheint im Video schmal statt rund. Wahrscheinlich steht die Kamera nicht genau seitlich zum Rad.'
+        : 'Der Weg deines Fußes erscheint im Video flach statt rund. Wahrscheinlich ist die Kamera nach oben oder unten geneigt.'}{' '}
+      Die Winkel können dadurch verfälscht sein – für ein genaueres Ergebnis die Kamera ausrichten und neu messen.
+    </p>
+  )
 }
 
 /** Median ± standard deviation over all detected revolutions. */

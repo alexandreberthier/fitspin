@@ -112,3 +112,48 @@ describe('summariseCycles', () => {
     expect(short.enoughRevolutions).toBe(false)
   })
 })
+
+describe('plausibility checks', () => {
+  it('measures the ankle path: round for a side-on camera, radius ≈ crank radius', () => {
+    const summary = summariseCycles(computeFrameAngles(makeFrames(7), 'right', SIZE, SIZE))
+    expect(summary.problem).toBeNull()
+    expect(summary.rejectedRevolutions).toBe(0)
+    expect(summary.pathAspect).toBeCloseTo(1, 1)
+    expect(summary.cameraWarning).toBe(false)
+    // smoothing flattens the extremes slightly
+    expect(Math.abs(summary.ankleRadiusPx! - CRANK_RADIUS)).toBeLessThan(2)
+    expect(summary.segments.thigh).toBeCloseTo(THIGH, 0)
+    expect(summary.segments.shank).toBeCloseTo(SHANK, 0)
+  })
+
+  it('warns when the ankle path is strongly oval (camera turned away from side-on)', () => {
+    // Squeeze all x coordinates around the crank centre, like a camera filming at an angle.
+    const frames = makeFrames(7).map((f) => ({
+      ...f,
+      landmarks: f.landmarks!.map((p) => ({ ...p, x: (CRANK.x + (p.x * SIZE - CRANK.x) * 0.6) / SIZE })),
+    }))
+    const summary = summariseCycles(computeFrameAngles(frames, 'right', SIZE, SIZE))
+    expect(summary.pathAspect!).toBeLessThan(0.75)
+    expect(summary.cameraWarning).toBe(true)
+  })
+
+  it('rejects "revolutions" when the foot barely moves (not pedalling)', () => {
+    // Same rhythm, but the ankle only moves ±10 px – e.g. someone standing and swaying.
+    const frames = makeFrames(7).map((f, i) => {
+      const lm = f.landmarks!.map((p) => ({ ...p }))
+      const idx = LANDMARK_INDEX.right
+      const phase = (2 * Math.PI * (i + 13)) / FRAMES_PER_REV
+      lm[idx.ankle] = { x: 0.52, y: (760 + 10 * Math.cos(phase)) / SIZE, visibility: 0.95 }
+      lm[idx.knee] = { x: 0.6, y: 0.55, visibility: 0.95 }
+      return { ...f, landmarks: lm }
+    })
+    const summary = summariseCycles(computeFrameAngles(frames, 'right', SIZE, SIZE))
+    expect(summary.revolutions).toHaveLength(0)
+    expect(summary.problem).toBe('not-pedalling')
+  })
+
+  it('reports no person when nothing was detected', () => {
+    const frames = makeFrames(2).map((f) => ({ ...f, landmarks: null }))
+    expect(summariseCycles(computeFrameAngles(frames, 'right', SIZE, SIZE)).problem).toBe('no-person')
+  })
+})

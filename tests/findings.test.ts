@@ -6,6 +6,12 @@ const metric = (median: number): MetricSummary => ({ median, sd: 1, count: 6, va
 function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
   return {
     revolutions: [],
+    rejectedRevolutions: 0,
+    problem: null,
+    pathAspect: 1,
+    cameraWarning: false,
+    ankleRadiusPx: null,
+    segments: { thigh: null, shank: null, torso: null },
     bdcTimes: [],
     tdcTimes: [],
     enoughRevolutions: true,
@@ -32,8 +38,9 @@ describe('rate', () => {
 })
 
 describe('buildFindings', () => {
-  it('gives no recommendations with too few revolutions', () => {
-    expect(buildFindings(summary({ enoughRevolutions: false }))).toEqual([])
+  it('gives no recommendations with too few revolutions or another problem', () => {
+    expect(buildFindings(summary({ enoughRevolutions: false, problem: 'too-few' }))).toEqual([])
+    expect(buildFindings(summary({ problem: 'not-pedalling' }))).toEqual([])
   })
 
   it('rates all values in range as ok', () => {

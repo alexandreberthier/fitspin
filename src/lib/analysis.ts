@@ -1,4 +1,4 @@
-import { ANALYSIS, REFERENCE, type Range } from '../config'
+import { ANALYSIS, PLAUSIBILITY, REFERENCE, type Range } from '../config'
 import { JOINTS, LANDMARK_INDEX, type Joint, type PoseFrame, type Side } from '../pose/landmarks'
 import {
   buildRevolutions,
@@ -10,7 +10,7 @@ import {
   type Revolution,
   type Series,
 } from './cycle'
-import { anklePlantarflexion, hipAngle, kneeFlexion, shoulderAngle, type Point } from './geometry'
+import { anklePlantarflexion, distance, hipAngle, kneeFlexion, shoulderAngle, type Point } from './geometry'
 
 /** Joint angles of one frame in degrees; null = not measurable in this frame. */
 export interface FrameAngles {
@@ -21,9 +21,27 @@ export interface FrameAngles {
   hip: number | null
   ankle: number | null
   shoulder: number | null
-  /** Ankle height in pixels (image y, pointing down), used for dead-centre detection. */
+  /** Ankle position in pixels (image y pointing down); used for dead centres and checks. */
+  ankleX: number | null
   ankleY: number | null
+  /** Segment lengths in pixels (hip–knee, knee–ankle, shoulder–hip); used for mm estimates. */
+  thighLength: number | null
+  shankLength: number | null
+  torsoLength: number | null
 }
+
+const INVALID_FRAME = {
+  valid: false,
+  knee: null,
+  hip: null,
+  ankle: null,
+  shoulder: null,
+  ankleX: null,
+  ankleY: null,
+  thighLength: null,
+  shankLength: null,
+  torsoLength: null,
+} as const
 
 /** Joints whose visibility decides whether a frame is used at all (CLAUDE.md). */
 const REQUIRED_JOINTS: Joint[] = ['hip', 'knee', 'ankle']
@@ -73,7 +91,7 @@ export function computeFrameAngles(frames: PoseFrame[], side: Side, width: numbe
     const knee = point('knee', i)
     const ankle = point('ankle', i)
     if (!valid[i] || !hip || !knee || !ankle) {
-      return { time: f.time, valid: false, knee: null, hip: null, ankle: null, shoulder: null, ankleY: null }
+      return { time: f.time, ...INVALID_FRAME }
     }
     const shoulder = point('shoulder', i)
     const elbow = point('elbow', i)
@@ -85,7 +103,11 @@ export function computeFrameAngles(frames: PoseFrame[], side: Side, width: numbe
       hip: shoulder ? finite(hipAngle(shoulder, hip, knee)) : null,
       ankle: foot ? finite(anklePlantarflexion(knee, ankle, foot)) : null,
       shoulder: shoulder && elbow ? finite(shoulderAngle(hip, shoulder, elbow)) : null,
+      ankleX: ankle.x,
       ankleY: ankle.y,
+      thighLength: distance(hip, knee),
+      shankLength: distance(knee, ankle),
+      torsoLength: shoulder ? distance(shoulder, hip) : null,
     }
   })
 }
@@ -100,16 +122,38 @@ export interface MetricSummary {
   values: number[]
 }
 
+/** Why there is no reliable result. */
+export type ResultProblem =
+  /** No person (hip, knee, ankle) was detected reliably. */
+  | 'no-person'
+  /** Revolution-like movements were found, but they don't look like steady pedalling. */
+  | 'not-pedalling'
+  /** Too few complete revolutions. */
+  | 'too-few'
+
 export interface CycleSummary {
+  /** Plausible revolutions only – all metrics are computed from these. */
   revolutions: Revolution[]
+  /** Number of detected revolutions that failed the plausibility checks. */
+  rejectedRevolutions: number
   bdcTimes: number[]
   tdcTimes: number[]
-  /** True if at least ANALYSIS.minRevolutions complete revolutions were found. */
+  /** True if at least ANALYSIS.minRevolutions plausible revolutions were found. */
   enoughRevolutions: boolean
+  /** null = reliable result; otherwise the reason why there is none. */
+  problem: ResultProblem | null
   /** Share of frames that passed the visibility check (0..1). */
   validFrameShare: number
   /** Median cadence in revolutions per minute, null if no revolution was found. */
   cadenceRpm: number | null
+  /** Median shape of the ankle path (horizontal ÷ vertical extent), ≈ 1 for a side-on, level camera. */
+  pathAspect: number | null
+  /** True if pathAspect suggests the camera is not side-on or tilted. */
+  cameraWarning: boolean
+  /** Median radius of the ankle path in pixels (≈ crank length; the scale for mm estimates). */
+  ankleRadiusPx: number | null
+  /** Median segment lengths in pixels. */
+  segments: { thigh: number | null; shank: number | null; torso: number | null }
   kneeAtBdc: MetricSummary | null
   ankleAtBdc: MetricSummary | null
   hipAtTdc: MetricSummary | null
@@ -135,19 +179,76 @@ export function summariseCycles(angles: FrameAngles[]): CycleSummary {
     ANALYSIS.maxGapFrames,
   )
   const deadCentres = findDeadCentres(ankleY, ANALYSIS.minHalfCycleFrames)
-  const revolutions = buildRevolutions(deadCentres)
+  const candidates = buildRevolutions(deadCentres)
+
+  const medianOf = (values: (number | null)[]) => {
+    const v = values.filter((x): x is number => x !== null)
+    return v.length ? median(v) : null
+  }
+  const segments = {
+    thigh: medianOf(angles.map((a) => a.thighLength)),
+    shank: medianOf(angles.map((a) => a.shankLength)),
+    torso: medianOf(angles.map((a) => a.torsoLength)),
+  }
+
+  // --- Plausibility checks (technical thresholds, see PLAUSIBILITY in config.ts) ---
+  const period = (r: Revolution) => angles[r.end].time - angles[r.start].time
+  const extent = (r: Revolution, key: 'ankleX' | 'ankleY') => {
+    const v = angles
+      .slice(r.start, r.end + 1)
+      .map((a) => a[key])
+      .filter((x): x is number => x !== null)
+    return v.length ? Math.max(...v) - Math.min(...v) : 0
+  }
+  const cadenceOk = (r: Revolution) => {
+    const rpm = 60 / period(r)
+    return rpm >= PLAUSIBILITY.minCadenceRpm && rpm <= PLAUSIBILITY.maxCadenceRpm
+  }
+  const typicalPeriod = median(candidates.filter(cadenceOk).map(period))
+  const revolutions = candidates.filter(
+    (r) =>
+      cadenceOk(r) &&
+      Math.abs(period(r) - typicalPeriod) <= PLAUSIBILITY.maxPeriodDeviation * typicalPeriod &&
+      segments.shank !== null &&
+      extent(r, 'ankleY') >= PLAUSIBILITY.minAnkleTravelToShank * segments.shank,
+  )
 
   const at = (i: number, key: 'knee' | 'hip' | 'ankle') => angles[i]?.[key] ?? null
-  const periods = revolutions.map((r) => angles[r.end].time - angles[r.start].time)
-  const medianPeriod = median(periods)
+  const medianPeriod = median(revolutions.map(period))
+  const pathAspect = medianOf(
+    revolutions.map((r) => {
+      const h = extent(r, 'ankleY')
+      return h > 0 ? extent(r, 'ankleX') / h : null
+    }),
+  )
+  // The axis that is not foreshortened by a slightly turned/tilted camera is the longer one.
+  const ankleRadiusPx = medianOf(revolutions.map((r) => Math.max(extent(r, 'ankleX'), extent(r, 'ankleY')) / 2))
+
+  const validFrameShare = angles.length ? angles.filter((a) => a.valid).length / angles.length : 0
+  const enoughRevolutions = revolutions.length >= ANALYSIS.minRevolutions
+  const problem: ResultProblem | null =
+    validFrameShare === 0
+      ? 'no-person'
+      : enoughRevolutions
+        ? null
+        : candidates.length >= ANALYSIS.minRevolutions
+          ? 'not-pedalling'
+          : 'too-few'
 
   return {
     revolutions,
+    rejectedRevolutions: candidates.length - revolutions.length,
     bdcTimes: deadCentres.bdc.map((i) => angles[i].time),
     tdcTimes: deadCentres.tdc.map((i) => angles[i].time),
-    enoughRevolutions: revolutions.length >= ANALYSIS.minRevolutions,
-    validFrameShare: angles.length ? angles.filter((a) => a.valid).length / angles.length : 0,
+    enoughRevolutions,
+    problem,
+    validFrameShare,
     cadenceRpm: Number.isFinite(medianPeriod) && medianPeriod > 0 ? 60 / medianPeriod : null,
+    pathAspect,
+    cameraWarning:
+      pathAspect !== null && (pathAspect < PLAUSIBILITY.pathAspect.min || pathAspect > PLAUSIBILITY.pathAspect.max),
+    ankleRadiusPx,
+    segments,
     kneeAtBdc: summarise(revolutions.map((r) => at(r.start, 'knee'))),
     ankleAtBdc: summarise(revolutions.map((r) => at(r.start, 'ankle'))),
     hipAtTdc: summarise(revolutions.map((r) => at(r.tdc, 'hip'))),
@@ -196,7 +297,7 @@ const rangeText = (r: Range) => `${r.min}–${r.max}°`
  * recommendation is given at all.
  */
 export function buildFindings(summary: CycleSummary): Finding[] {
-  if (!summary.enoughRevolutions) return []
+  if (summary.problem !== null || !summary.enoughRevolutions) return []
 
   const knee = summary.kneeAtBdc
   const kneeRating = knee ? rate(knee.median, REFERENCE.kneeFlexionAtBdc) : null
