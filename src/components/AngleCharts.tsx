@@ -89,7 +89,7 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
               <span className="block text-xs text-ink-soft">
                 {spec.description}
                 {spec.reference &&
-                  ` · grün hinterlegt: Richtwert ${spec.reference.min}–${spec.reference.max}° (${spec.referenceHint})`}
+                  ` · farbig hinterlegt: Richtwert ${spec.reference.min}–${spec.reference.max}° (${spec.referenceHint})`}
               </span>
             </figcaption>
             {hasData ? (

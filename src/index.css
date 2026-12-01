@@ -2,7 +2,7 @@
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/bricolage-grotesque";
 
-/* Design tokens – warm, modern, inviting. ALL colours of the app come from here,
+/* Design tokens – palette "Beere & Senf": raspberry, mustard, aubergine. ALL colours of the app come from here,
    so a different palette only means changing these values (plus public/favicon.svg
    and the theme-color in index.html).
    Fonts are served locally from node_modules (no Google Fonts CDN).
@@ -12,22 +12,27 @@
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque Variable", "Figtree Variable", ui-sans-serif, sans-serif;
 
-  --color-cream: #fbf6ef;
-  --color-ink: #1e1b18;
-  --color-ink-soft: #5b524a;
-  --color-line: #eadfd3;
-  --color-brand: #ff7a45;
-  --color-brand-strong: #e8622f;
-  --color-brand-soft: #ffe3d3;
-  --color-sun-soft: #fbe7b5;
-  --color-leaf-soft: #dce8d5;
-  --color-deep: #1f4636;
-  /* Text/icons on a brand background. */
-  --color-on-brand: #1e1b18;
-  /* Stronger yellow for small dots and marks. */
-  --color-sun: #e9b949;
+  /* Background (warm off-white) and text (aubergine instead of black). */
+  --color-cream: #fbf4f1;
+  --color-ink: #2e1a24;
+  --color-ink-soft: #6c5560;
+  --color-line: #eedcd9;
+  /* Main colour: raspberry. brand-strong for hover, large text and lines on cream. */
+  --color-brand: #b03a5b;
+  --color-brand-strong: #922c4a;
+  --color-brand-soft: #f6d7df;
+  /* Mustard accents. */
+  --color-sun-soft: #f6e3b4;
+  /* Muted sage: also the background of the "im Richtwert" status. */
+  --color-leaf-soft: #e1e7d4;
+  /* Dark blocks (aubergine/plum) with light text. */
+  --color-deep: #4a1f3a;
+  /* Text/icons on a brand background (contrast ≈ 5.5:1). */
+  --color-on-brand: #fff7f9;
+  /* Stronger mustard for small dots and marks. */
+  --color-sun: #d39a2c;
   /* Light lines of drawings (bike in the illustration). */
-  --color-sketch: #cdbfb1;
+  --color-sketch: #d6c4c8;
 
   /* Accent used by graphics such as the skeleton overlay and illustrations. */
   --color-accent: var(--color-brand);

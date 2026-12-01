@@ -8,7 +8,7 @@ const COLORS = {
 
 /** Accent colour of the current palette (canvas cannot use CSS variables directly). */
 function accentColor(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#ff7a45'
+  return getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim() || '#b03a5b'
 }
 
 /**
