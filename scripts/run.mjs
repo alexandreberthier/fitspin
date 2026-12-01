@@ -1,10 +1,8 @@
 // Starts Vite or Vitest with a normalised working directory.
 //
-// On Windows, VS Code may open terminals with a lowercase drive letter ("c:\...")
-// while file-system events report "C:\...". Vite and Vitest then treat the same
-// file as two different modules:
-// - Vitest loads itself twice and fails ("Cannot read properties of undefined").
-// - Vite's dev server misses file changes and keeps serving outdated code.
+// On Windows, VS Code may open terminals with a lowercase drive letter ("c:\...").
+// Vitest then loads itself twice and fails ("Cannot read properties of undefined").
+// Vite is started the same way for consistency.
 // Usage: node scripts/run.mjs <vite|vitest> [args...]
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'

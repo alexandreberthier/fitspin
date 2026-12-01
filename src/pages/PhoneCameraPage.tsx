@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LIVE } from '../config'
-import { IconCheck, IconRecord, IconSwitch, LogoMark } from '../components/icons'
+import { IconCheck, IconRecord, IconSwitch } from '../components/icons'
+import { Logo } from '../components/Logo'
 import { isLevel, type Level } from '../lib/level'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
 import { startCameraSender, type CameraLink, type LinkStatus } from '../live/phoneLink'
@@ -104,8 +105,8 @@ export function PhoneCameraPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 p-5">
       <header className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-        <LogoMark className="h-7 w-7 text-coral" strokeWidth={2} />
-        Bike-Fitting · Handy als Kamera
+        <Logo className="h-7 text-[15px]" />
+        <span className="text-ink-soft">· Handy als Kamera</span>
       </header>
 
       {!room || cameraSupport() !== 'ok' || !signalingAvailable() ? (

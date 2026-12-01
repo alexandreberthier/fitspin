@@ -1,5 +1,6 @@
-# Bike-Fitting
+# FitSpin
 
+*Spin it. Fit it.* – 
 Web-App zur Analyse der Sitzposition auf dem Rad aus einem seitlich gefilmten Video.
 Die Analyse läuft komplett im Browser, es wird nichts hochgeladen. Details: siehe `CLAUDE.md`.
 

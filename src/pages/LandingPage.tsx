@@ -263,7 +263,8 @@ export function LandingPage() {
       </main>
 
       <footer className="mx-auto max-w-6xl px-5 pt-4 pb-10 text-sm text-ink-soft">
-        Bike-Fitting · Richtwerte für Hobby-Radfahrer, keine medizinische Beratung.
+        <span className="font-semibold text-ink">FitSpin</span> · Spin it. Fit it. · Richtwerte für Hobby-Radfahrer, keine
+        medizinische Beratung.
       </footer>
     </>
   )

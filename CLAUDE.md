@@ -1,6 +1,7 @@
 # Bike-Fitting-Web-App – Projektkontext für Claude Code
 
 ## Projektziel
+App-Name: **FitSpin** (Slogan „Spin it. Fit it.“), Logo-Variante „Kurbel“ (src/components/Logo.tsx).
 Eine Web-App, die aus einem seitlich gefilmten Video (Radfahrer auf der Rolle) die Sitzposition analysiert.
 Sie erkennt das Körperskelett, berechnet Gelenkwinkel über mehrere Kurbelumdrehungen und gibt
 verständliche Empfehlungen (z. B. "Sattel etwas höher"). Zielgruppe: Hobby-Radfahrer, kein Profi-Fitting.

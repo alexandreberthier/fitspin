@@ -22,17 +22,6 @@ function Icon({ children, ...props }: IconProps) {
   )
 }
 
-/** Logo mark: a joint angle inside a wheel. */
-export function LogoMark(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="M7.5 16 12 8.5 16.5 16" />
-      <circle cx="12" cy="8.5" r="1.4" fill="currentColor" stroke="none" />
-    </Icon>
-  )
-}
-
 /** Phone on a tripod. */
 export function IconSetup(props: IconProps) {
   return (
