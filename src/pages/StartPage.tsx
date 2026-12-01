@@ -4,15 +4,18 @@ import { IconArrowRight, IconRecord, IconUpload } from '../components/icons'
 import { ModelSelect } from '../components/ModelSelect'
 import { PhoneHandoff } from '../components/PhoneHandoff'
 import { href } from '../router'
-import { isMobileDevice } from '../settings'
+import { isMobileDevice, type BikeProfile } from '../settings'
+import { BikeProfileForm } from '../components/BikeProfileForm'
 
 interface Props {
   model: ModelVariant
   onModelChange: (model: ModelVariant) => void
+  profile: BikeProfile
+  onProfileChange: (profile: BikeProfile) => void
 }
 
 /** Step 1: choose between live camera and video upload. */
-export function StartPage({ model, onModelChange }: Props) {
+export function StartPage({ model, onModelChange, profile, onProfileChange }: Props) {
   return (
     <FlowLayout step={0} back={{ route: 'home', label: 'Startseite' }}>
       <div>
@@ -54,6 +57,21 @@ export function StartPage({ model, onModelChange }: Props) {
           </span>
         </a>
       </div>
+
+      <details className="group rounded-[2rem] bg-white/60 p-5 sm:p-6" open={!profile.bikeType || !profile.crankLengthMm}>
+        <summary className="cursor-pointer list-none">
+          <span className="flex items-center justify-between gap-3">
+            <span>
+              <span className="block font-display text-xl font-bold tracking-tight">Dein Rad</span>
+              <span className="block text-sm text-ink-soft">Optional – damit die Hinweise genauer werden (z. B. in Millimetern).</span>
+            </span>
+            <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
+          </span>
+        </summary>
+        <div className="mt-5">
+          <BikeProfileForm value={profile} onChange={onProfileChange} />
+        </div>
+      </details>
 
       {!isMobileDevice() && <PhoneHandoff />}
 

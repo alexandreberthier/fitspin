@@ -105,4 +105,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Kamera/echtem Handy steht aus.
 - Handy als Kamera für den PC (QR-Code, WebRTC) funktioniert nur mit dem Dev-Server (Vermittlung). Für die
   Veröffentlichung als statische Website muss dafür noch eine Lösung gefunden werden (offen).
-- Als Nächstes: „Dein Rad“ (Radtyp, Kurbellänge), mm-Schätzungen Sattel/Lenker, Einstell-Anleitungen.
+- „Dein Rad“ (Radtyp, Kurbellänge, Sattelhöhe) umgesetzt: Hüftwinkel nur beim Rennrad bewertet; mm-Schätzung
+  Sattel (Maßstab = Kurbellänge) und grobe Schätzung Lenker; Einstell-Anleitungen. Kurbellänge: keine Empfehlung
+  (keine validierte Fitting-Regel gefunden), nur Hintergrund-Info mit Quellen.
+- Als Nächstes: Test mit echter Kamera/echtem Handy; danach evtl. Vorher/Nachher-Vergleich, Meilenstein 6.

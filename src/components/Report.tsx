@@ -1,10 +1,14 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { MODELS, type ModelVariant } from '../config'
 import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
+import { formatRange, saddleHeightChange } from '../lib/adjust'
 import { formatDegrees } from '../lib/format'
 import { chooseSide } from '../lib/side'
 import { STATUS } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
+import type { BikeProfile } from '../settings'
+import { Adjustments } from './Adjustments'
+import { BikeProfileForm } from './BikeProfileForm'
 import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
@@ -22,7 +26,11 @@ interface Props {
   model: ModelVariant
   /** Offer "Video speichern" (live recordings exist only in memory). */
   canSaveVideo?: boolean
+  profile: BikeProfile
+  onProfileChange: (profile: BikeProfile) => void
   onReset: () => void
+  /** Record again after adjusting the bike. */
+  onRemeasure: () => void
 }
 
 /** Main message of the report, derived from the knee angle (saddle height). */
@@ -40,7 +48,17 @@ function verdict(knee: Finding | undefined): { title: string; color: string } {
 }
 
 /** Result page: verdict first, then the individual values, the video and the details. */
-export function Report({ result, videoUrl, fileName, model, canSaveVideo, onReset }: Props) {
+export function Report({
+  result,
+  videoUrl,
+  fileName,
+  model,
+  canSaveVideo,
+  profile,
+  onProfileChange,
+  onReset,
+  onRemeasure,
+}: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const side = useMemo(() => chooseSide(result.frames), [result])
@@ -49,7 +67,8 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
     [result, side],
   )
   const summary = useMemo(() => summariseCycles(angles), [angles])
-  const findings = useMemo(() => buildFindings(summary), [summary])
+  const findings = useMemo(() => buildFindings(summary, profile.bikeType), [summary, profile.bikeType])
+  const saddle = saddleHeightChange(summary, profile.crankLengthMm)
   // Date of the analysis, fixed when the report is first shown.
   const [date] = useState(() =>
     new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }),
@@ -128,12 +147,19 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
               </>
             )}
           </p>
+          {saddle && (
+            <p className="mt-4 inline-block rounded-2xl bg-white/70 px-4 py-3 font-semibold">
+              Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
+            </p>
+          )}
         </section>
       )}
 
       <QualityStats summary={summary} />
 
       <CameraWarning summary={summary} />
+
+      {findings.length > 0 && <Adjustments summary={summary} findings={findings} profile={profile} />}
 
       {findings.length > 0 && (
         <section className="flex flex-col gap-4">
@@ -142,6 +168,14 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
           <Findings findings={findings.filter((f) => f.id !== 'knee')} />
         </section>
       )}
+
+      <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">
+        <h2 className="font-display text-2xl font-bold tracking-tight">Dein Rad</h2>
+        <p className="mt-1 mb-5 text-sm text-ink-soft">
+          Änderungen wirken sofort auf die Hinweise oben und werden für die nächste Messung gespeichert.
+        </p>
+        <BikeProfileForm value={profile} onChange={onProfileChange} />
+      </section>
 
       <section className="flex flex-col gap-3 print:hidden">
         <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Deine Aufnahme</h2>
@@ -181,7 +215,10 @@ export function Report({ result, videoUrl, fileName, model, canSaveVideo, onRese
       </details>
 
       <div className="flex flex-col gap-3 sm:flex-row print:hidden">
-        <button type="button" onClick={onReset} className="btn btn-primary h-14 text-base">
+        <button type="button" onClick={onRemeasure} className="btn btn-primary h-14 text-base">
+          Eingestellt? Neu messen
+        </button>
+        <button type="button" onClick={onReset} className="btn btn-secondary h-14 text-base">
           Neue Analyse
         </button>
         {canSaveVideo && (

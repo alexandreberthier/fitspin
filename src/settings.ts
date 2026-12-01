@@ -31,3 +31,53 @@ export function useModelSetting(): [ModelVariant, (model: ModelVariant) => void]
   }, [model])
   return [model, setModel]
 }
+
+export type BikeType = 'road' | 'gravel' | 'trekking' | 'mtb' | 'other'
+
+export const BIKE_TYPES: Record<BikeType, string> = {
+  road: 'Rennrad',
+  gravel: 'Gravel',
+  trekking: 'Trekking / City',
+  mtb: 'Mountainbike',
+  other: 'Anderes',
+}
+
+/** Common crank lengths in mm (printed on the inside of the crank arm). */
+export const CRANK_LENGTHS = [165, 170, 172.5, 175, 177.5]
+
+export interface BikeProfile {
+  bikeType: BikeType | null
+  /** null = unknown */
+  crankLengthMm: number | null
+  /** Current saddle height (centre of bottom bracket to top of saddle), optional. */
+  saddleHeightMm: number | null
+}
+
+const PROFILE_STORAGE_KEY = 'bike-fitting:bike'
+const EMPTY_PROFILE: BikeProfile = { bikeType: null, crankLengthMm: null, saddleHeightMm: null }
+
+function loadProfile(): BikeProfile {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY) ?? 'null') as Partial<BikeProfile> | null
+    return {
+      bikeType: parsed?.bikeType && parsed.bikeType in BIKE_TYPES ? parsed.bikeType : null,
+      crankLengthMm: typeof parsed?.crankLengthMm === 'number' ? parsed.crankLengthMm : null,
+      saddleHeightMm: typeof parsed?.saddleHeightMm === 'number' ? parsed.saddleHeightMm : null,
+    }
+  } catch {
+    return EMPTY_PROFILE
+  }
+}
+
+/** Bike details, remembered in the browser for the next analysis. */
+export function useBikeProfile(): [BikeProfile, (profile: BikeProfile) => void] {
+  const [profile, setProfile] = useState<BikeProfile>(loadProfile)
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile))
+    } catch {
+      // not remembered then
+    }
+  }, [profile])
+  return [profile, setProfile]
+}

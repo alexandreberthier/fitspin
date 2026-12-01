@@ -76,6 +76,13 @@ export const PLAUSIBILITY = {
   minLivePersonShare: 0.3,
 } as const
 
+/** Adjustment hints. TECHNICAL value for user guidance, not a fitting reference. */
+export const ADJUST = {
+  /** Above this estimated saddle change (mm) the app recommends checking the
+   *  camera/measurement first and adjusting in several steps. */
+  largeChangeMm: 20,
+} as const
+
 /** Live camera mode. ALL values here are TECHNICAL parameters for usability,
  *  not fitting reference values. */
 export const LIVE = {

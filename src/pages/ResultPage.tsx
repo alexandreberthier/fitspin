@@ -6,6 +6,7 @@ import { Report } from '../components/Report'
 import { UserFacingError } from '../pose/errors'
 import type { ProcessResult } from '../pose/processVideo'
 import { href, navigate } from '../router'
+import type { BikeProfile } from '../settings'
 
 export interface VideoSession {
   url: string
@@ -24,12 +25,14 @@ type State =
 interface Props {
   session: VideoSession
   model: ModelVariant
+  profile: BikeProfile
+  onProfileChange: (profile: BikeProfile) => void
 }
 
 const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
 
 /** Steps 3 + 4: process the video, then show the report. */
-export function ResultPage({ session, model }: Props) {
+export function ResultPage({ session, model, profile, onProfileChange }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
 
   useEffect(() => {
@@ -71,7 +74,10 @@ export function ResultPage({ session, model }: Props) {
           fileName={session.name}
           model={model}
           canSaveVideo={session.source === 'live'}
+          profile={profile}
+          onProfileChange={onProfileChange}
           onReset={() => navigate('start')}
+          onRemeasure={() => navigate(session.source === 'live' ? 'live' : 'start')}
         />
       </FlowLayout>
     )

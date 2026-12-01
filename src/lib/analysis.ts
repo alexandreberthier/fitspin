@@ -11,6 +11,7 @@ import {
   type Series,
 } from './cycle'
 import { anklePlantarflexion, distance, hipAngle, kneeFlexion, shoulderAngle, type Point } from './geometry'
+import type { BikeType } from '../settings'
 
 /** Joint angles of one frame in degrees; null = not measurable in this frame. */
 export interface FrameAngles {
@@ -296,13 +297,16 @@ const rangeText = (r: Range) => `${r.min}–${r.max}°`
  * Returns an empty list if there are not enough revolutions – then no
  * recommendation is given at all.
  */
-export function buildFindings(summary: CycleSummary): Finding[] {
+export function buildFindings(summary: CycleSummary, bikeType: BikeType | null = null): Finding[] {
   if (summary.problem !== null || !summary.enoughRevolutions) return []
 
   const knee = summary.kneeAtBdc
   const kneeRating = knee ? rate(knee.median, REFERENCE.kneeFlexionAtBdc) : null
   const hip = summary.hipAtTdc
-  const hipRating = hip ? rate(hip.median, REFERENCE.hipAngleAtTdc) : null
+  // The hip reference range applies to road bikes only (CLAUDE.md); for other
+  // bikes (or if unknown) the value is shown for information only.
+  const hipRated = bikeType === 'road'
+  const hipRating = hip ? (hipRated ? rate(hip.median, REFERENCE.hipAngleAtTdc) : 'info') : null
   const ankle = summary.ankleAtBdc
   const ankleRating = ankle ? rate(ankle.median, REFERENCE.anklePlantarflexionAtBdc) : null
   const shoulder = summary.shoulder
@@ -319,6 +323,10 @@ export function buildFindings(summary: CycleSummary): Finding[] {
     low: 'Der Hüftwinkel am oberen Totpunkt ist kleiner als der Richtwert, die Hüfte ist also recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher oder näher (z. B. Spacer, kürzerer Vorbau). Prüfe aber zuerst die Sattelhöhe.',
     high: 'Der Hüftwinkel am oberen Totpunkt ist größer als der Richtwert – du sitzt eher aufrecht. Für Komfort ist das in Ordnung; wer sportlicher sitzen möchte, kann den Lenker etwas tiefer oder weiter vorne montieren.',
     ok: 'Der Hüftwinkel am oberen Totpunkt liegt im Richtwertbereich für ein Rennrad.',
+    info:
+      bikeType === null
+        ? 'Der Richtwert für den Hüftwinkel gilt fürs Rennrad. Gib unter „Dein Rad“ an, welches Rad du fährst – beim Rennrad wird der Wert dann bewertet.'
+        : 'Der Richtwert für den Hüftwinkel gilt fürs Rennrad. Für dein Rad ist kein Richtwert hinterlegt, daher dient der Wert nur zur Information.',
   }
 
   // The ankle angle depends strongly on pedalling style, so it is only used to

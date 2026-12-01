@@ -25,7 +25,7 @@ function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
   }
 }
 
-const finding = (s: CycleSummary, id: string) => buildFindings(s).find((f) => f.id === id)!
+const finding = (s: CycleSummary, id: string) => buildFindings(s, 'road').find((f) => f.id === id)!
 
 describe('rate', () => {
   it('treats the bounds as inside the range', () => {
@@ -44,7 +44,7 @@ describe('buildFindings', () => {
   })
 
   it('rates all values in range as ok', () => {
-    const findings = buildFindings(summary())
+    const findings = buildFindings(summary(), 'road')
     expect(findings.filter((f) => f.id !== 'shoulder').every((f) => f.rating === 'ok')).toBe(true)
   })
 
@@ -69,6 +69,16 @@ describe('buildFindings', () => {
 
   it('never rates the shoulder (no tolerance defined)', () => {
     expect(finding(summary({ shoulder: metric(120) }), 'shoulder').rating).toBe('info')
+  })
+
+  it('rates the hip angle only for road bikes', () => {
+    const other = buildFindings(summary({ hipAtTdc: metric(80) }), 'trekking').find((f) => f.id === 'hip')!
+    expect(other.rating).toBe('info')
+    expect(other.text).toContain('kein Richtwert')
+    const unknown = buildFindings(summary({ hipAtTdc: metric(80) })).find((f) => f.id === 'hip')!
+    expect(unknown.rating).toBe('info')
+    expect(unknown.text).toContain('Dein Rad')
+    expect(finding(summary({ hipAtTdc: metric(80) }), 'hip').rating).toBe('high')
   })
 
   it('marks missing values as not measurable', () => {

@@ -6,11 +6,12 @@ import { ResultPage, type VideoSession } from './pages/ResultPage'
 import { StartPage } from './pages/StartPage'
 import { UploadPage } from './pages/UploadPage'
 import { navigate, useRoute } from './router'
-import { useModelSetting } from './settings'
+import { useBikeProfile, useModelSetting } from './settings'
 
 function App() {
   const route = useRoute()
   const [model, setModel] = useModelSetting()
+  const [profile, setProfile] = useBikeProfile()
   const [session, setSession] = useState<VideoSession | null>(null)
 
   // Release the local video file when it is replaced or the app closes.
@@ -33,7 +34,7 @@ function App() {
 
   switch (route) {
     case 'start':
-      return <StartPage model={model} onModelChange={setModel} />
+      return <StartPage model={model} onModelChange={setModel} profile={profile} onProfileChange={setProfile} />
     case 'live':
       return (
         <LivePage
@@ -46,7 +47,9 @@ function App() {
     case 'camera':
       return <PhoneCameraPage />
     case 'result':
-      return session ? <ResultPage session={session} model={model} /> : null
+      return session ? (
+        <ResultPage session={session} model={model} profile={profile} onProfileChange={setProfile} />
+      ) : null
     default:
       return <LandingPage />
   }
