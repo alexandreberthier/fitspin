@@ -1,8 +1,6 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import { MODELS, WASM_PATH, type ModelVariant } from '../config'
-
-/** Error with a German message that can be shown to the user directly. */
-export class UserFacingError extends Error {}
+import { UserFacingError } from './errors'
 
 async function assertModelAvailable(path: string): Promise<void> {
   let ok = false

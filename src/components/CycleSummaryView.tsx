@@ -34,7 +34,14 @@ export function CycleSummaryView({ summary }: Props) {
         </div>
       </dl>
 
-      {!summary.enoughRevolutions && (
+      {summary.validFrameShare === 0 && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          Im Video wurde keine Person sicher erkannt. Achte darauf, dass du seitlich und vollständig im Bild bist
+          und das Licht gut ist – siehe „So filmst du richtig“ auf der Startseite.
+        </p>
+      )}
+
+      {summary.validFrameShare > 0 && !summary.enoughRevolutions && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
           Es wurden nur {summary.revolutions.length} vollständige Kurbelumdrehungen sicher erkannt. Für eine
           verlässliche Auswertung braucht es mindestens {ANALYSIS.minRevolutions}. Bitte filme länger und achte

@@ -77,6 +77,11 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
       // Not needed / not allowed on this browser – seeking works anyway.
     }
 
+    // Some files (e.g. WebM from screen recorders) report an infinite duration
+    // until the browser has seen the end; seeking far ahead resolves it.
+    if (!Number.isFinite(video.duration)) {
+      await seek(video, 1e9, signal)
+    }
     const duration = video.duration
     if (!Number.isFinite(duration) || duration <= 0) {
       throw new Error('Die Videolänge konnte nicht ermittelt werden.')

@@ -138,6 +138,7 @@ export function AngleCharts({ angles, bdcTimes = [], onSeek }: Props) {
                       tick={{ fontSize: 11, fill: '#64748b' }}
                       stroke="#cbd5e1"
                       domain={['auto', 'auto']}
+                      allowDecimals={false}
                     />
                     <Tooltip
                       formatter={(v) => [formatDeg(v), spec.title]}

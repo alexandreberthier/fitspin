@@ -89,4 +89,7 @@ npm run build
 
 ## Aktueller Stand
 <!-- Hier nach jeder Sitzung kurz eintragen, was fertig ist und was als Nächstes kommt. -->
-Projekt neu angelegt, noch kein Code.
+Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
+- Schulterwinkel: Toleranzband fehlt (nur „ca. 90°“) – wird nur informativ angezeigt, keine Empfehlung.
+- Noch nicht mit echten Radfahrer-Videos getestet (nur synthetische Daten + Browser-Smoke-Test in Edge).
+- Als Nächstes: Test mit echten Videos, dann Meilenstein 6 (Live-Kamera, KOPS-Näherung, Veröffentlichung).
