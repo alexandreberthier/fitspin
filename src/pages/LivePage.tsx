@@ -299,8 +299,8 @@ export function LivePage({ model, onRecorded }: Props) {
                 <>
                   <p className="font-semibold">Die Kamera braucht eine sichere Verbindung (HTTPS).</p>
                   <p className="mt-1">
-                    Am PC funktioniert es über <code>localhost</code>. Fürs Handy kommt der Weg per QR-Code im
-                    nächsten Schritt.
+                    Am PC funktioniert es über <code>localhost</code>. Fürs Handy die App am PC mit{' '}
+                    <code>npm.cmd run dev:handy</code> starten und den QR-Code unter „Analyse starten“ scannen.
                   </p>
                 </>
               ) : (

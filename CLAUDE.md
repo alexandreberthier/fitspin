@@ -77,6 +77,7 @@ tests/
 ```
 npm install
 npm run dev      # Entwicklungsserver, App im Browser öffnen
+npm run dev:handy # Entwicklungsserver im WLAN per HTTPS (Test-Zertifikat), für Handy/QR-Code
 npm test
 npm run build
 ```
@@ -97,5 +98,8 @@ npm run build
 Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Schulterwinkel: Toleranzband fehlt (nur „ca. 90°“) – wird nur informativ angezeigt, keine Empfehlung.
 - Noch nicht mit echten Radfahrer-Videos getestet (nur synthetische Daten + Browser-Smoke-Test in Edge).
-- Meilenstein 5b in Arbeit: Schritt 1 (Design-Grundlage + Landingpage) fertig. Als Nächstes: geführter Ablauf,
-  dann Live-Modus, dann QR-Code/WLAN.
+- Meilenstein 5b umgesetzt: Landingpage (warmes Design, eigene Schriften), geführter Ablauf, Live-Modus mit
+  Ausrichtungs-Check, neuer Bericht, QR-Code fürs Handy (`npm run dev:handy`).
+- Live-Modus und Handy-Weg nur mit simulierter Kamera bzw. simulierter WLAN-Adresse getestet – Test mit echter
+  Kamera/echtem Handy steht aus.
+- Als Nächstes: Test mit echten Videos/Handy, dann Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

@@ -2,7 +2,9 @@ import type { ModelVariant } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconArrowRight, IconRecord, IconUpload } from '../components/icons'
 import { ModelSelect } from '../components/ModelSelect'
+import { PhoneHandoff } from '../components/PhoneHandoff'
 import { href } from '../router'
+import { isMobileDevice } from '../settings'
 
 interface Props {
   model: ModelVariant
@@ -52,6 +54,8 @@ export function StartPage({ model, onModelChange }: Props) {
           </span>
         </a>
       </div>
+
+      {!isMobileDevice() && <PhoneHandoff />}
 
       <details className="group rounded-[1.5rem] bg-white/60 p-5">
         <summary className="cursor-pointer list-none font-semibold marker:hidden">
