@@ -25,3 +25,6 @@ dist-ssr
 
 # Large model files (download manually, see README)
 public/models/*.task
+
+# Copied from node_modules by scripts/copy-mediapipe-wasm.mjs
+public/mediapipe/
