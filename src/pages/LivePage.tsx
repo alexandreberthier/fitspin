@@ -48,7 +48,8 @@ const SETUP = [
   'Rad auf die Rolle stellen.',
   'Kamera genau seitlich zum Rad, auf Höhe des Tretlagers (z. B. auf Büchern oder einem Mini-Stativ) und gerade – nicht nach oben oder unten geneigt.',
   'So weit weg, dass du komplett ins Bild passt (oft 2–3 m). Bei niedriger Kamera passt im Hochformat meist mehr vom Fahrer ins Bild.',
-  'Gutes Licht und eng anliegende Kleidung.',
+  'Helles Licht (sonst verwischen die Füße) und eng anliegende Kleidung.',
+  'Nicht die Weitwinkel-Kamera nehmen (0,5× bzw. „Ultra Wide“) – sie verzerrt die Winkel.',
 ]
 
 function savedCameraId(): string | undefined {
