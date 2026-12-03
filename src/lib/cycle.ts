@@ -4,24 +4,53 @@
 export type Series = (number | null)[]
 
 /**
- * Centred moving average. Missing values (null) are ignored in the window;
- * a missing value stays missing (it is not invented by smoothing).
+ * Smoothing by a local quadratic fit (Savitzky–Golay): for every value a parabola is fitted
+ * by least squares to the centred window and evaluated in the middle. Unlike a moving
+ * average this keeps peaks and troughs in place: a 5-frame moving average at 30 fps
+ * flattens the pedal circle and made the knee angle at BDC about 5° too large at 90 rpm.
+ * Missing values (null) are ignored in the window; a missing value stays missing (it is
+ * not invented by smoothing).
  */
 export function smoothSeries(values: Series, window: number): Series {
   const half = Math.floor(window / 2)
   return values.map((value, i) => {
     if (value === null) return null
-    let sum = 0
-    let count = 0
+    const points: [number, number][] = []
     for (let j = Math.max(0, i - half); j <= Math.min(values.length - 1, i + half); j++) {
       const v = values[j]
-      if (v !== null) {
-        sum += v
-        count++
-      }
+      if (v !== null) points.push([j - i, v])
     }
-    return sum / count
+    // Too few neighbours for a fit (video edges, gaps): keep the value as it is.
+    return points.length >= 4 ? (fitAtCentre(points) ?? value) : value
   })
+}
+
+/**
+ * Least-squares parabola through `points` ([offset from the centre, value]), evaluated at
+ * the centre; null if the points don't determine a parabola.
+ */
+function fitAtCentre(points: [number, number][]): number | null {
+  const n = points.length
+  let s1 = 0
+  let s2 = 0
+  let s3 = 0
+  let s4 = 0
+  let y0 = 0
+  let y1 = 0
+  let y2 = 0
+  for (const [t, y] of points) {
+    s1 += t
+    s2 += t * t
+    s3 += t * t * t
+    s4 += t * t * t * t
+    y0 += y
+    y1 += t * y
+    y2 += t * t * y
+  }
+  // Normal equations for y = a + b·t + c·t²; Cramer's rule gives a = value at t = 0.
+  const det = n * (s2 * s4 - s3 * s3) - s1 * (s1 * s4 - s3 * s2) + s2 * (s1 * s3 - s2 * s2)
+  const detA = y0 * (s2 * s4 - s3 * s3) - s1 * (y1 * s4 - s3 * y2) + s2 * (y1 * s3 - s2 * y2)
+  return Math.abs(det) > 1e-9 ? detA / det : null
 }
 
 /** Linearly interpolates interior gaps of at most `maxGap` missing values. */

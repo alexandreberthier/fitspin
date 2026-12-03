@@ -125,4 +125,8 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Test-Hosting: GitHub-Repo + Vercel (baut automatisch bei Push auf `main`). Modelle liegen dafür im Repo.
   Seite per robots-Meta/robots.txt für Suchmaschinen gesperrt (Test-Phase). Produktions-Build lokal als statische
   Seite getestet, inkl. Handy als Kamera über öffentliche Relays (01.12.2026).
+- Glättung der Landmarks: lokale Parabel (Savitzky–Golay, 5 Frames) statt gleitendem Mittelwert. Der
+  gleitende Mittelwert hat Totpunkte abgeflacht (Knie am UT bei 90 U/min ca. 5° zu groß, Kurbelkreis und damit
+  mm-Schätzungen zu klein); Simulation und Test in tests/analysis.test.ts (03.12.2026).
+- QR-Codes zeigen online auf die öffentliche Vercel-Produktionsadresse (Deployment-Adressen sind per Login geschützt).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

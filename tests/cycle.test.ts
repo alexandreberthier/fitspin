@@ -21,8 +21,15 @@ describe('smoothSeries', () => {
     expect(smoothSeries([3, 3, 3, 3], 3)).toEqual([3, 3, 3, 3])
   })
 
-  it('averages a centred window and shrinks it at the edges', () => {
-    expect(smoothSeries([0, 3, 6], 3)).toEqual([1.5, 3, 4.5])
+  it('keeps straight lines unchanged', () => {
+    const out = smoothSeries([0, 3, 6, 9, 12, 15], 5)
+    out.forEach((v, i) => expect(v).toBeCloseTo(3 * i, 9))
+  })
+
+  it('does not flatten peaks (a parabola stays unchanged)', () => {
+    const parabola = Array.from({ length: 9 }, (_, i) => 100 - (i - 4) ** 2 * 3)
+    const out = smoothSeries(parabola, 5)
+    out.forEach((v, i) => expect(v).toBeCloseTo(parabola[i], 9))
   })
 
   it('ignores missing values and keeps them missing', () => {
@@ -31,7 +38,7 @@ describe('smoothSeries', () => {
 
   it('reduces a single outlier', () => {
     const out = smoothSeries([0, 0, 50, 0, 0], 5)
-    expect(out[2]).toBe(10)
+    expect(out[2]).toBeCloseTo((50 * 17) / 35, 9) // Savitzky–Golay weights −3, 12, 17, 12, −3 (/35)
   })
 })
 

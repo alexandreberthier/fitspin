@@ -31,9 +31,14 @@ function kneePosition(ankle: Point): Point {
   return { x: HIP.x + THIGH * Math.cos(angle), y: HIP.y + THIGH * Math.sin(angle) }
 }
 
-function makeFrames(revolutions: number, visibility = 0.95, startPhaseFrames = 13): PoseFrame[] {
-  return Array.from({ length: revolutions * FRAMES_PER_REV }, (_, i) => {
-    const phase = (2 * Math.PI * (i + startPhaseFrames)) / FRAMES_PER_REV
+function makeFrames(
+  revolutions: number,
+  visibility = 0.95,
+  startPhaseFrames = 13,
+  framesPerRev = FRAMES_PER_REV,
+): PoseFrame[] {
+  return Array.from({ length: revolutions * framesPerRev }, (_, i) => {
+    const phase = (2 * Math.PI * (i + startPhaseFrames)) / framesPerRev
     const ankle = anklePosition(phase)
     const knee = kneePosition(ankle)
     const foot = { x: ankle.x + 90, y: ankle.y + 20 }
@@ -101,10 +106,19 @@ describe('summariseCycles', () => {
   })
 
   it('reports the knee flexion at BDC and the hip angle at TDC', () => {
-    // Smoothing slightly flattens the extremes, hence a tolerance of 1°.
-    expect(Math.abs(summary.kneeAtBdc!.median - expectedKneeAtBdc)).toBeLessThan(1)
-    expect(Math.abs(summary.hipAtTdc!.median - expectedHipAtTdc)).toBeLessThan(1)
+    expect(Math.abs(summary.kneeAtBdc!.median - expectedKneeAtBdc)).toBeLessThan(0.5)
+    expect(Math.abs(summary.hipAtTdc!.median - expectedHipAtTdc)).toBeLessThan(0.5)
     expect(summary.kneeAtBdc!.sd).toBeLessThan(0.01)
+  })
+
+  it('keeps the values at a high cadence (smoothing must not flatten the extremes)', () => {
+    // 90 rpm at 30 fps = 20 frames per revolution; a moving average would add ~5° here.
+    const fast = summariseCycles(computeFrameAngles(makeFrames(8, 0.95, 13, 20), 'right', SIZE, SIZE))
+    expect(fast.cadenceRpm).toBeCloseTo(90, 5)
+    expect(Math.abs(fast.kneeAtBdc!.median - expectedKneeAtBdc)).toBeLessThan(0.5)
+    expect(Math.abs(fast.hipAtTdc!.median - expectedHipAtTdc)).toBeLessThan(0.5)
+    // The crank-circle radius is the scale for the mm estimates.
+    expect(fast.ankleRadiusPx!).toBeCloseTo(CRANK_RADIUS, 0)
   })
 
   it('flags too few revolutions', () => {
