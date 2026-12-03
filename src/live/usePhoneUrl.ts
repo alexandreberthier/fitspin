@@ -1,6 +1,6 @@
 // Address under which a phone in the same Wi-Fi can open a page of the app.
 import { useEffect, useState } from 'react'
-import { isLocalHost, pickLanUrl } from '../lib/network'
+import { isLocalHost, onlinePhoneUrl, pickLanUrl } from '../lib/network'
 
 export type PhoneUrlState =
   | { kind: 'loading' }
@@ -11,12 +11,13 @@ export type PhoneUrlState =
   | { kind: 'insecure'; url: string }
 
 function initialState(hashPath: string): PhoneUrlState {
-  const { hostname, protocol, origin, pathname } = window.location
+  const { hostname, origin, pathname } = window.location
   // Opened via localhost: ask the dev server for its network address (see effect).
   if (isLocalHost(hostname)) return { kind: 'loading' }
-  // Already opened via a network address or online: just reuse it.
-  const url = `${origin}${pathname}${hashPath}`
-  return protocol === 'https:' ? { kind: 'ready', url } : { kind: 'insecure', url }
+  // Opened via a network address or online: reuse it – online the public address if known
+  // (a Vercel deployment address would ask the phone for a Vercel login).
+  const url = onlinePhoneUrl(origin, pathname, hashPath, __PUBLIC_ORIGIN__)
+  return url.startsWith('https:') ? { kind: 'ready', url } : { kind: 'insecure', url }
 }
 
 /** `hashPath` e.g. "#/analyse/live" or "#/kamera?raum=abc". */

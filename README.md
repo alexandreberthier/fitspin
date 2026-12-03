@@ -37,6 +37,10 @@ Hinweise für die Test-Phase:
 - Die Seite ist für Suchmaschinen gesperrt (`robots`-Meta-Tag in `index.html` und `public/robots.txt`).
   Vor einer öffentlichen Veröffentlichung entfernen.
 - Beim ersten Aufruf lädt die App ca. 30–50 MB (Modelle + Erkennung); am Handy besser im WLAN.
+- Kollegen immer die **Produktions-Adresse** geben (Vercel-Projektseite unter „Domains“, z. B.
+  `fitspin-….vercel.app` ohne Zufallskennung). Die Adressen einzelner Deployments (mit Zufallskennung) sind
+  von Vercel per Login geschützt („Deployment Protection“). QR-Codes zeigen deshalb immer auf die
+  Produktions-Adresse (`VERCEL_PROJECT_PRODUCTION_URL`, siehe `vite.config.ts`).
 
 ## Lizenzen von Drittanbietern
 

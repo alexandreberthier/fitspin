@@ -38,6 +38,14 @@ export function isPrivateNetworkUrl(url: string): boolean {
   return rank(host) < 3 || host.endsWith('.local')
 }
 
+/**
+ * Address the phone should open when the app runs online. A known public address wins over the
+ * current one: e.g. a Vercel deployment address needs a Vercel login, the production domain doesn't.
+ */
+export function onlinePhoneUrl(origin: string, pathname: string, hashPath: string, publicOrigin = ''): string {
+  return `${publicOrigin.replace(/\/+$/, '') || origin}${pathname}${hashPath}`
+}
+
 /** True if the page is opened on this computer only (not reachable by a phone). */
 export function isLocalHost(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1'

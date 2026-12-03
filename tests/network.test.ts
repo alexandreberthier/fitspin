@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLocalHost, isPrivateNetworkUrl, pickLanUrl } from '../src/lib/network'
+import { isLocalHost, isPrivateNetworkUrl, onlinePhoneUrl, pickLanUrl } from '../src/lib/network'
 
 describe('pickLanUrl', () => {
   it('prefers the home Wi-Fi address over virtual adapters', () => {
@@ -28,6 +28,20 @@ describe('isPrivateNetworkUrl', () => {
   it('treats public addresses as reachable from anywhere', () => {
     expect(isPrivateNetworkUrl('https://fitspin.vercel.app/#/analyse/live')).toBe(false)
     expect(isPrivateNetworkUrl('kaputt')).toBe(false)
+  })
+})
+
+describe('onlinePhoneUrl', () => {
+  it('reuses the current address if no public address is known', () => {
+    expect(onlinePhoneUrl('https://192.168.1.20:5173', '/', '#/kamera?raum=abc')).toBe(
+      'https://192.168.1.20:5173/#/kamera?raum=abc',
+    )
+  })
+
+  it('prefers the public production address over a protected deployment address', () => {
+    expect(
+      onlinePhoneUrl('https://fitspin-abc123-team.vercel.app', '/', '#/kamera?raum=abc', 'https://fitspin.vercel.app/'),
+    ).toBe('https://fitspin.vercel.app/#/kamera?raum=abc')
   })
 })
 

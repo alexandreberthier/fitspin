@@ -27,8 +27,13 @@ export default defineConfig(({ mode }) => {
   // "npm run dev:handy": reachable in the Wi-Fi via HTTPS with a self-signed
   // test certificate – browsers only allow the camera over HTTPS.
   const phone = mode === 'handy'
+  // Public address for QR codes. On Vercel every deployment also gets its own address, which is
+  // login-protected by default (Deployment Protection); only the production domain is public.
+  // Vercel provides it at build time without "https://" (not set locally).
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL
   return {
     plugins: [react(), tailwindcss(), networkUrls(), ...(phone ? [basicSsl()] : [])],
+    define: { __PUBLIC_ORIGIN__: JSON.stringify(productionHost ? `https://${productionHost}` : '') },
     server: phone ? { host: true } : {},
     test: {
       include: ['tests/**/*.test.ts'],
