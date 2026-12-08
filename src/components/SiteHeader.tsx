@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { href } from '../router'
 import { savedMeasurementCount } from '../settings'
 import { Logo } from './Logo'
@@ -8,8 +8,13 @@ interface Props {
   showCta?: boolean
 }
 
+// The saved history is only read once per page view (no live updates needed).
+const noSubscription = () => () => {}
+
 export function SiteHeader({ showCta = true }: Props) {
-  const [hasHistory] = useState(() => savedMeasurementCount() > 0)
+  // Pre-rendered at build time without saved measurements (server value false); in the browser
+  // React switches to the real value right after taking over the page – without a mismatch.
+  const hasHistory = useSyncExternalStore(noSubscription, () => savedMeasurementCount() > 0, () => false)
   return (
     <header className="sticky top-0 z-20 bg-cream/85 backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">

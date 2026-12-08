@@ -112,7 +112,10 @@ export function PhoneCameraPage() {
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-5 p-5">
       <header className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
         <Logo className="h-7 text-[15px]" />
-        <span className="text-ink-soft">· Handy als Kamera</span>
+        <span className="text-ink-soft" aria-hidden="true">
+          ·
+        </span>
+        <h1 className="text-ink-soft">Handy als Kamera</h1>
       </header>
 
       {!room || cameraSupport() !== 'ok' || !phoneLinkSupported() ? (

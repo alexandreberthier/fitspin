@@ -25,18 +25,23 @@ Quelle (falls sie neu geladen werden müssen):
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task
 - https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task
 
-## Test-Version online (GitHub + Vercel)
+## Online (GitHub + Vercel)
 
 1. Code liegt in einem (privaten) GitHub-Repo, Branch `main`.
 2. Auf vercel.com mit GitHub anmelden → „Add New… → Project“ → Repo importieren. Vercel erkennt Vite selbst
    (Build: `npm run build`, Ausgabe: `dist`) – einfach „Deploy“.
 3. Danach baut Vercel bei jedem Push auf `main` automatisch neu.
 
-Hinweise für die Test-Phase:
+Hinweise:
 
-- Die Seite ist für Suchmaschinen gesperrt (`robots`-Meta-Tag in `index.html` und `public/robots.txt`).
-  Vor einer öffentlichen Veröffentlichung entfernen.
-- Beim ersten Aufruf lädt die App ca. 30–50 MB (Modelle + Erkennung); am Handy besser im WLAN.
+- Die Seite ist für Suchmaschinen freigegeben. `npm run build` rendert die Startseite als fertiges HTML vor
+  (`scripts/prerender.mjs`, Texte in `src/lib/seo.ts`). Auf Vercel kommen Canonical-URL, `sitemap.xml` und die
+  Sitemap-Zeile in `robots.txt` dazu (aus `VERCEL_PROJECT_PRODUCTION_URL`). Nur die Startseite ist auffindbar,
+  die App-Seiten liegen hinter `#/…`.
+- Damit Google die Seite schneller findet: in der Google Search Console die Produktions-Adresse anmelden und
+  `https://<adresse>/sitemap.xml` einreichen.
+- `vercel.json` setzt Caching (Dateien in `/assets` ein Jahr, Modelle einen Tag) und Sicherheits-Header.
+- Die Startseite ist leicht; erst die Auswertung lädt ca. 30–50 MB (Modelle + Erkennung) – am Handy besser im WLAN.
 - Kollegen immer die **Produktions-Adresse** geben (Vercel-Projektseite unter „Domains“, z. B.
   `fitspin-….vercel.app` ohne Zufallskennung). Die Adressen einzelner Deployments (mit Zufallskennung) sind
   von Vercel per Login geschützt („Deployment Protection“). QR-Codes zeigen deshalb immer auf die

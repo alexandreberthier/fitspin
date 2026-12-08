@@ -7,7 +7,7 @@
     "dev": "node scripts/run.mjs vite",
     "predev:handy": "node scripts/copy-mediapipe-wasm.mjs",
     "dev:handy": "node scripts/run.mjs vite --mode handy",
-    "build": "tsc -b && node scripts/run.mjs vite build",
+    "build": "tsc -b && node scripts/run.mjs vite build && node scripts/prerender.mjs",
     "lint": "oxlint",
     "preview": "node scripts/run.mjs vite preview",
     "test": "node scripts/run.mjs vitest run",

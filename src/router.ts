@@ -2,7 +2,7 @@
 // button works and pages can be linked (e.g. from a QR code) without a server.
 import { useEffect, useState } from 'react'
 
-export type Route = 'home' | 'start' | 'live' | 'video' | 'result' | 'camera' | 'history'
+export type Route = 'home' | 'start' | 'live' | 'video' | 'result' | 'camera' | 'history' | 'privacy'
 
 const PATHS: Record<Route, string> = {
   home: '/',
@@ -13,6 +13,7 @@ const PATHS: Record<Route, string> = {
   /** Phone used as a camera for the desktop: #/kamera?raum=<id> */
   camera: '/kamera',
   history: '/verlauf',
+  privacy: '/datenschutz',
 }
 
 function parse(hash: string): Route {

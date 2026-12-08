@@ -3,6 +3,7 @@ import { CyclistIllustration } from '../components/CyclistIllustration'
 import { IconArrowRight, IconCheck, IconLock, IconRecord, IconResult, IconSetup } from '../components/icons'
 import { SiteHeader } from '../components/SiteHeader'
 import { href } from '../router'
+import { FAQ } from './landingFaq'
 
 const STEPS = [
   {
@@ -31,7 +32,7 @@ const MEASUREMENTS = [
   { title: 'Knie unten', text: 'Passt deine Sattelhöhe?', value: range(REFERENCE.kneeFlexionAtBdc), dot: 'bg-brand' },
   {
     title: 'Hüfte oben',
-    text: 'Wie offen oder gestreckt sitzt du?',
+    text: 'Wie offen sitzt du? Richtwert fürs Rennrad.',
     value: range(REFERENCE.hipAngleAtTdc),
     dot: 'bg-deep',
   },
@@ -46,33 +47,6 @@ const MEASUREMENTS = [
     text: 'Winkel zwischen Rumpf und Oberarm.',
     value: `ca. ${REFERENCE.shoulderAngleTarget}°`,
     dot: 'bg-ink-soft',
-  },
-]
-
-const FAQ = [
-  {
-    q: 'Brauche ich eine Rolle?',
-    a: 'Ja. Auf der Rolle trittst du gleichmäßig und die Kamera steht fest – nur so lassen sich die Winkel über viele Kurbelumdrehungen vergleichen. Ein einfacher Rollentrainer reicht völlig.',
-  },
-  {
-    q: 'Wie genau ist das?',
-    a: 'Die App misst in 2D aus dem Video und mittelt über viele Umdrehungen. Am genauesten wird es, wenn die Kamera genau seitlich und gerade steht (etwa auf Sattelhöhe) – die App prüft das live mit. Die Ergebnisse sind Richtwerte für Hobby-Radfahrer, keine medizinische Aussage.',
-  },
-  {
-    q: 'Wo bleibt mein Video?',
-    a: 'Auf deinem Gerät. Die komplette Auswertung läuft im Browser, nichts wird hochgeladen. Filmst du mit dem Handy für den PC, geht das Bild direkt vom Handy zum PC – nur für den Verbindungsaufbau tauschen die Geräte kurz verschlüsselte Verbindungsdaten über öffentliche Vermittlungsserver aus.',
-  },
-  {
-    q: 'Handy oder Webcam?',
-    a: 'Beides geht. Die Handykamera ist meist besser – und per QR-Code siehst du ihr Bild trotzdem groß am PC.',
-  },
-  {
-    q: 'Geht das auch mit Triathlon- oder Zeitfahrrad?',
-    a: 'Ja. Wähle unter „Dein Rad“ den Radtyp – dann bewertet die App Rücken- und Schulterwinkel in der Aero-Position und zeigt dir Hinweise zu den Armauflagen.',
-  },
-  {
-    q: 'Was mache ich mit dem Ergebnis?',
-    a: 'Du bekommst konkrete Schritte, z. B. „Sattel ca. 4–8 mm höher“, mit Anleitung zum Selbsteinstellen. Danach einfach neu messen. Wenn etwas wehtut, lass dich von einem professionellen Bike-Fitter beraten.',
   },
 ]
 
@@ -100,6 +74,9 @@ export function LandingPage() {
         {/* Hero */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-8 pb-20 md:grid-cols-[1.05fr_1fr] md:pt-16 md:pb-28">
           <div>
+            <p className="mb-5 inline-flex rounded-full bg-white/80 px-3.5 py-1.5 text-sm font-semibold">
+              Bike-Fitting per Video · kostenlos
+            </p>
             <h1 className="font-display text-[2.75rem] leading-[1.02] font-bold tracking-tight text-balance sm:text-7xl">
               Sitzt du{' '}
               <span className="relative inline-block">
@@ -262,9 +239,16 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="mx-auto max-w-6xl px-5 pt-4 pb-10 text-sm text-ink-soft">
-        <span className="font-semibold text-ink">FitSpin</span> · Spin it. Fit it. · Richtwerte für Hobby-Radfahrer, keine
-        medizinische Beratung.
+      <footer className="mx-auto flex max-w-6xl flex-col gap-3 px-5 pt-4 pb-10 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between">
+        <p>
+          <span className="font-semibold text-ink">FitSpin</span> · Spin it. Fit it. · Richtwerte für Hobby-Radfahrer,
+          keine medizinische Beratung.
+        </p>
+        <nav aria-label="Rechtliches">
+          <a href={href('privacy')} className="font-semibold text-ink underline underline-offset-4">
+            Datenschutz
+          </a>
+        </nav>
       </footer>
     </>
   )

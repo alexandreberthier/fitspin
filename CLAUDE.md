@@ -32,6 +32,8 @@ src/
   lib/geometry.ts   # reine Mathematik: Winkel, Distanzen (ohne MediaPipe, voll getestet)
   lib/cycle.ts      # Kurbelumdrehungen und Totpunkte erkennen, Glättung
   lib/analysis.ts   # Auswertung, Vergleich mit Richtwerten, Empfehlungstexte
+  lib/seo.ts        # Titel, Beschreibung, strukturierte Daten, robots/sitemap (Suchmaschinen)
+  prerender.tsx     # Build-Schritt: Startseite als fertiges HTML (scripts/prerender.mjs)
   config.ts         # ALLE Richtwerte und Schwellen zentral, mit Quellenkommentar
   components/       # UI: Upload, Videoplayer mit Skelett-Overlay (Canvas), Diagramme, Bericht
   pages/            # Seiten: Landingpage, Analyse-Ablauf
@@ -100,7 +102,7 @@ npm run build
 5b. Redesign „Clean & minimal“: Landingpage, geführter Ablauf (Schrittanzeige), Live-Modus mit Kamera
     (Vorschau + Ausrichtungs-Check + Aufnahme, danach normale Auswertung), Handy per QR-Code im WLAN
     (`npm run dev:handy`, Test-Zertifikat)
-6. (später) KOPS-Näherung, Veröffentlichung als statische Website
+6. (später) KOPS-Näherung; Veröffentlichung als statische Website (SEO umgesetzt, Impressum offen)
 
 ## Aktueller Stand
 <!-- Hier nach jeder Sitzung kurz eintragen, was fertig ist und was als Nächstes kommt. -->
@@ -127,9 +129,8 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Überstände bei 360 px; Videos > 60 s werden nur in der Mitte (60 s) ausgewertet; Restzeit-Anzeige;
   Bildschirm bleibt während der Auswertung an.
 - Ablauf-Seiten so breit wie die Startseite; am PC Spalten (Bericht mit mitlaufendem Video rechts).
-- Test-Hosting: GitHub-Repo + Vercel (baut automatisch bei Push auf `main`). Modelle liegen dafür im Repo.
-  Seite per robots-Meta/robots.txt für Suchmaschinen gesperrt (Test-Phase). Produktions-Build lokal als statische
-  Seite getestet, inkl. Handy als Kamera über öffentliche Relays (01.12.2026).
+- Hosting: GitHub-Repo + Vercel (baut automatisch bei Push auf `main`). Modelle liegen dafür im Repo.
+  Produktions-Build lokal als statische Seite getestet, inkl. Handy als Kamera über öffentliche Relays (01.12.2026).
 - Glättung der Landmarks: lokale Parabel (Savitzky–Golay, 5 Frames) statt gleitendem Mittelwert. Der
   gleitende Mittelwert hat Totpunkte abgeflacht (Knie am UT bei 90 U/min ca. 5° zu groß, Kurbelkreis und damit
   mm-Schätzungen zu klein); Simulation und Test in tests/analysis.test.ts (03.12.2026).
@@ -158,4 +159,12 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Quellen aktualisiert (08.12.2026), Werte unverändert: Knie 33–43° jetzt mit Millour et al. 2019 (2D-Video beim
   Treten, schlägt genau 33–43° vor) und Übersichtsarbeit Bini & Priego-Quesada 2022 (dynamisch messen). Fuß, Hüfte
   (Rennrad), Schulter: weiterhin keine Studien, Stand laut Holliday & Swart 2021 (Praxiserfahrung, Burt 2014).
-- Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).
+- Suchmaschinen freigegeben (08.12.2026, Wunsch Alex): Startseite wird beim Build als HTML vorgerendert und von
+  React übernommen (Hydration), mit strukturierten Daten (WebApplication, FAQ), Vorschaubild, Icons, Manifest;
+  auf Vercel zusätzlich Canonical-URL, sitemap.xml, robots.txt mit Sitemap. Nur die Startseite ist auffindbar
+  (App-Seiten liegen hinter „#/…“). Analyse-Seiten werden erst bei Bedarf geladen (Startseite 265 statt 378 KB),
+  Fehlerseite statt weißem Bildschirm, falls eine Seite nicht lädt (z. B. nach neuer Version). vercel.json:
+  Caching und Sicherheits-Header. Datenschutz-Seite (#/datenschutz) mit den echten Datenflüssen.
+  Lighthouse lokal: Handy 95/100/100/100, PC 100/100/100/100 (Tempo/Barrierefreiheit/Best Practices/SEO).
+  Offen: Impressum und Kontakt für die Datenschutz-Seite (Angaben von Alex nötig), Google Search Console.
+- Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung).

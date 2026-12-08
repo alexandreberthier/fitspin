@@ -2,16 +2,36 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="FitSpin – Sitzposition auf dem Rad per Video prüfen: Sattelhöhe, Haltung, Aero. Läuft komplett im Browser." />
+    <!-- Title and descriptions: same texts as src/lib/seo.ts (checked by tests/seo.test.ts). -->
+    <title>Bike-Fitting per Video – Sattelhöhe prüfen | FitSpin</title>
+    <meta name="description" content="Kostenloses Bike-Fitting im Browser: Film dich 20 Sekunden seitlich auf der Rolle – FitSpin prüft Sattelhöhe und Sitzposition. Ohne Upload, ohne Anmeldung." />
     <meta name="theme-color" content="#fbf4f1" />
-    <!-- Test phase: keep the hosted test version out of search engines (remove for the public launch, also public/robots.txt). -->
-    <meta name="robots" content="noindex, nofollow" />
-    <title>FitSpin – Bike-Fit per Video</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Link previews (messengers, social media). Canonical URL and absolute image URLs are added
+         at build time on Vercel (scripts/prerender.mjs). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FitSpin" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="FitSpin – Sitzt du richtig auf dem Rad?" />
+    <meta property="og:description" content="Film dich 20 Sekunden auf der Rolle – FitSpin prüft Sattelhöhe und Sitzposition. Kostenlos, direkt im Browser, dein Video bleibt auf deinem Gerät." />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="FitSpin: Sitzt du richtig auf dem Rad? Bike-Fitting per Video" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/og-image.png" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <p style="margin: 1rem; padding: 1rem; border-radius: 1rem; background: #f6e3b4; font-family: sans-serif">
+        FitSpin braucht JavaScript: Die Auswertung läuft direkt in deinem Browser. Bitte aktiviere JavaScript.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
