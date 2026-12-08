@@ -155,4 +155,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - Grenzbereich: Liegt eine Richtwert-Grenze innerhalb Median ± Streuung, heißt es „knapp …“ – keine Verstell-Empfehlung,
   sondern zweite Messung (Richtwerte selbst unverändert). Die Fußstellung zählt nicht in „x von y bewerteten Werten“
   (Richtwert nur Praxiserfahrung, stützt nur das Knie).
+- Quellen aktualisiert (08.12.2026), Werte unverändert: Knie 33–43° jetzt mit Millour et al. 2019 (2D-Video beim
+  Treten, schlägt genau 33–43° vor) und Übersichtsarbeit Bini & Priego-Quesada 2022 (dynamisch messen). Fuß, Hüfte
+  (Rennrad), Schulter: weiterhin keine Studien, Stand laut Holliday & Swart 2021 (Praxiserfahrung, Burt 2014).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).
