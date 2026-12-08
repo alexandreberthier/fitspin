@@ -20,3 +20,10 @@ describe('explainDetectionError', () => {
     expect(explainDetectionError(userFacing)).toBe(userFacing)
   })
 })
+
+describe('wasmSimdAvailable', () => {
+  it('recognises WebAssembly SIMD (supported by Node, like by all current browsers)', async () => {
+    const { wasmSimdAvailable } = await import('../src/pose/errors')
+    expect(wasmSimdAvailable()).toBe(true)
+  })
+})

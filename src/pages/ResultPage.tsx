@@ -19,8 +19,8 @@ export interface VideoSession {
   url: string
   name: string
   source: 'live' | 'upload'
-  /** The recorded file (live mode), so it can be saved afterwards. */
-  blob?: Blob
+  /** The video file (upload or live recording); `url` points to it for playback. */
+  file: Blob
 }
 
 type State =
@@ -58,7 +58,7 @@ export function ResultPage({ session, profile, onProfileChange, history, onSave 
       try {
         // MediaPipe is large; it is only loaded when a video is analysed.
         const { processVideo } = await import('../pose/processVideo')
-        const result = await processVideo(session.url, {
+        const result = await processVideo(session.file, {
           signal: controller.signal,
           onWindow: (window, duration) => setPartial(window.end - window.start < duration ? { window, duration } : null),
           onStage: (stage) => stage === 'detecting' && setState({ kind: 'detecting', progress: 0, remainingSeconds: null }),

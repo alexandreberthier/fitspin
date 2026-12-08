@@ -19,14 +19,50 @@ export function analysisWindow(duration: number, maxSeconds: number): TimeWindow
   return { start, end: start + maxSeconds }
 }
 
+/** Evenly spaced sampling times (seconds) within the window, `fps` per second, starting at its start. */
+export function sampleTimes(window: TimeWindow, fps: number): number[] {
+  const count = Math.max(0, Math.floor((window.end - window.start) * fps + 1e-9))
+  return Array.from({ length: count }, (_, i) => window.start + i / fps)
+}
+
+export interface TimedFrame {
+  /** Sampling time in seconds. */
+  time: number
+  /** Start time of the analysed video picture, if known. */
+  frameTime?: number
+}
+
+/** Tolerance for comparing timestamps from different sources (player vs. file), far below one frame. */
+const TIME_EPSILON = 1e-3
+
 /**
- * Index of the analysed frame to show at playback time `time`, or -1 if the
- * time lies outside the analysed part (more than one frame away from it).
- * Frames are sampled evenly at `fps`, starting at `firstFrameTime`.
+ * Index of the analysed frame that shows the same video picture as the player at `displayTime`
+ * (its current time, or the start time of the picture on screen), or -1 if that time lies
+ * outside the analysed part (more than one frame away from it).
+ *
+ * A player shows the last picture starting at or before its current time; so this is the last
+ * analysed frame whose picture (`frameTime`, else its sampling time) starts at or before
+ * `displayTime`. With known picture times the skeleton then matches the picture exactly.
  */
-export function frameIndexAt(time: number, firstFrameTime: number, frameCount: number, fps: number): number {
-  if (frameCount <= 0) return -1
-  const index = Math.round((time - firstFrameTime) * fps)
-  if (index < -1 || index > frameCount) return -1
-  return Math.min(frameCount - 1, Math.max(0, index))
+export function frameIndexAt(frames: TimedFrame[], displayTime: number, fps: number): number {
+  const count = frames.length
+  if (count === 0) return -1
+  const key = (f: TimedFrame) => f.frameTime ?? f.time
+  const first = Math.min(frames[0].time, key(frames[0]))
+  const margin = 1 / fps + TIME_EPSILON
+  if (displayTime < first - margin || displayTime > frames[count - 1].time + margin) return -1
+  // Binary search: last index with key <= displayTime (keys never decrease).
+  let lo = 0
+  let hi = count - 1
+  let found = 0
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1
+    if (key(frames[mid]) <= displayTime + TIME_EPSILON) {
+      found = mid
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  return found
 }

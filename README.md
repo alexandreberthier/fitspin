@@ -72,7 +72,12 @@ laufen am PC. Funktioniert lokal und online gleich.
 ## Ablauf der Analyse
 
 1. Video wird hochgeladen oder live aufgenommen (Kamera-Vorschau mit Ausrichtungs-Check, 20 s Aufnahme).
-   Dann wird es gleichmäßig mit 30 Bildern/s abgetastet (Seeking), MediaPipe erkennt pro Bild das Skelett.
+   Dann wird es gleichmäßig mit 30 Bildern/s abgetastet, MediaPipe erkennt pro Bild das Skelett.
+   Die Bilder liest [mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0) mit WebCodecs direkt aus der
+   Datei – in jedem Browser dieselben Bilder und mehrfach schneller als das Springen im Video-Player (Seeking).
+   Nur ältere Browser ohne WebCodecs (z. B. Firefox vor 130) oder Videoformate, die WebCodecs dort nicht kann, nutzen
+   noch Seeking. Live-Aufnahmen werden nach dem Aufnehmen ohne Neu-Kodieren in eine normale, spulbare Datei
+   umgepackt.
 2. Die der Kamera zugewandte Seite wird über die mittlere `visibility` gewählt.
 3. Bilder mit `visibility` < 0,6 an Hüfte, Knie oder Knöchel werden verworfen, Landmarks werden geglättet.
 4. Unterer/oberer Totpunkt aus der Knöchelhöhe, Umdrehungen von UT zu UT.

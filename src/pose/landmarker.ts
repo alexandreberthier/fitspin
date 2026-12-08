@@ -1,6 +1,8 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import { MODELS, WASM_PATH, type ModelUse } from '../config'
-import { UserFacingError, WEBGL_MESSAGE, webglAvailable } from './errors'
+import { detectionSupportProblem, UserFacingError } from './errors'
+
+export type Delegate = 'GPU' | 'CPU'
 
 async function assertModelAvailable(path: string): Promise<void> {
   let ok = false
@@ -19,28 +21,33 @@ async function assertModelAvailable(path: string): Promise<void> {
 }
 
 /**
- * Creates a PoseLandmarker in VIDEO mode. Tries the GPU first and falls back
- * to the CPU, because not every (mobile) browser supports WebGL2 delegates.
- * Both still need WebGL for reading the video frames.
+ * Creates a PoseLandmarker in VIDEO mode on the first delegate that works. By default it tries
+ * the GPU first and falls back to the CPU, because not every (mobile) browser supports WebGL2
+ * delegates. Both still need WebGL for reading the video frames.
  */
-export async function createPoseLandmarker(use: ModelUse): Promise<PoseLandmarker> {
-  // Checked first: without WebGL neither delegate works (see WEBGL_MESSAGE).
-  if (!webglAvailable()) throw new UserFacingError(WEBGL_MESSAGE)
+export async function createPoseLandmarker(
+  use: ModelUse,
+  delegates: Delegate[] = ['GPU', 'CPU'],
+): Promise<{ landmarker: PoseLandmarker; delegate: Delegate }> {
+  const problem = detectionSupportProblem()
+  if (problem) throw new UserFacingError(problem)
   const modelAssetPath = MODELS[use]
   await assertModelAvailable(modelAssetPath)
   const vision = await FilesetResolver.forVisionTasks(WASM_PATH)
 
-  const create = (delegate: 'GPU' | 'CPU') =>
-    PoseLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath, delegate },
-      runningMode: 'VIDEO',
-      numPoses: 1,
-    })
-
-  try {
-    return await create('GPU')
-  } catch (gpuError) {
-    console.warn('GPU delegate failed, falling back to CPU', gpuError)
-    return await create('CPU')
+  let lastError: unknown
+  for (const delegate of delegates) {
+    try {
+      const landmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath, delegate },
+        runningMode: 'VIDEO',
+        numPoses: 1,
+      })
+      return { landmarker, delegate }
+    } catch (error) {
+      console.warn(`${delegate} delegate failed`, error)
+      lastError = error
+    }
   }
+  throw lastError
 }

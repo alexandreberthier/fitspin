@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconArrowRight, IconRecord, IconUpload } from '../components/icons'
 import { PhoneHandoff } from '../components/PhoneHandoff'
+import { detectionSupportProblem } from '../pose/errors'
 import { href } from '../router'
 import { isMobileDevice, type BikeProfile } from '../settings'
 import { BikeProfileForm } from '../components/BikeProfileForm'
@@ -12,12 +14,20 @@ interface Props {
 
 /** Step 1: choose between live camera and video upload. */
 export function StartPage({ profile, onProfileChange }: Props) {
+  // Told before filming, not after: some browsers cannot run the detection at all.
+  const [problem] = useState(detectionSupportProblem)
   return (
     <FlowLayout step={0} back={{ route: 'home', label: 'Startseite' }}>
       <div>
         <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">Wie möchtest du aufnehmen?</h1>
         <p className="mt-3 text-lg text-ink-soft">Beide Wege führen zum selben Ergebnis.</p>
       </div>
+
+      {problem && (
+        <p role="alert" className="rounded-2xl bg-brand-soft p-4 text-sm">
+          <strong>In diesem Browser klappt die Auswertung leider nicht.</strong> {problem}
+        </p>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <a

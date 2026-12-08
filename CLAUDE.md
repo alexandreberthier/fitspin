@@ -19,6 +19,8 @@ Die App muss am Desktop und am Handy funktionieren.
   mitlaufen muss – die Werte im Bericht stammen immer aus heavy.
 - WASM-Dateien von MediaPipe ebenfalls lokal aus `public/` laden, nicht von einem fremden CDN
 - `recharts` für Diagramme
+- `mediabunny` liest die Videobilder per WebCodecs (Begründung: Seeking lieferte in Edge/Firefox bei manchen WebM,
+  u. a. Firefox-Live-Aufnahmen, immer wieder dasselbe Bild und kostete 90–240 ms pro Bild). Nur bei Bedarf geladen.
 - Styling: Tailwind CSS
 - Tests: Vitest
 - Keine weiteren Abhängigkeiten ohne kurze Begründung
@@ -135,4 +137,14 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
 - MediaPipe braucht immer WebGL (auch mit CPU-Delegate, für das Einlesen der Bilder). Ohne WebGL (z. B. Firefox mit
   abgeschalteter Hardwarebeschleunigung) zeigt die App jetzt eine verständliche Meldung statt „GLctx is undefined“
   bzw. einer stummen Live-Vorschau. Getestet mit Playwright-Firefox (mit/ohne WebGL) und Edge (08.12.2026).
+- Browser-Gleichheit (08.12.2026), gemessen mit Laborvideo (CC BY 2.0) in Edge, Firefox, WebKit per Playwright:
+  Videobilder werden per WebCodecs (mediabunny) gelesen statt per Seeking → gleiche Bilder in allen Browsern,
+  Edge 15 statt 121 ms/Bild, Firefox 25 statt 93 ms/Bild. Seeking hatte bei Firefox-Live-Aufnahmen (WebM ohne
+  Index) nur Schlüsselbilder geliefert → kein Ergebnis; das ist behoben. Seeking bleibt nur als Ersatzweg.
+  Live-Aufnahmen werden ohne Neu-Kodieren umgepackt (spulbar, mit Dauer). Skelett im Bericht folgt dem gezeigten Bild
+  (requestVideoFrameCallback). GPU fällt während der Auswertung auf CPU zurück. Startseite warnt vorab, wenn der
+  Browser zu alt ist oder kein WebGL hat. Nicht lesbares Video (z. B. HEVC) → klare Meldung.
+  Restunterschied Edge↔Firefox: gleiche Umdrehungen, Winkel ±1° (Knöchel bis ±3°), weil jeder Browser die
+  Videofarben minimal anders umrechnet (Firefox liefert schon umgerechnete Bilder, bitgleich ist also nicht möglich).
+  Echtes Safari (Mac/iPhone) noch nicht getestet – Playwright-WebKit unter Windows kann keine Videos dekodieren.
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

@@ -43,11 +43,11 @@ function App() {
       return (
         <LivePage
           bikeType={profile.bikeType}
-          onRecorded={(blob, name) => analyse({ id: newId(), url: URL.createObjectURL(blob), name, source: 'live', blob })}
+          onRecorded={(blob, name) => analyse({ id: newId(), url: URL.createObjectURL(blob), name, source: 'live', file: blob })}
         />
       )
     case 'video':
-      return <UploadPage onSelect={(file) => analyse({ id: newId(), url: URL.createObjectURL(file), name: file.name, source: 'upload' })} />
+      return <UploadPage onSelect={(file) => analyse({ id: newId(), url: URL.createObjectURL(file), name: file.name, source: 'upload', file })} />
     case 'camera':
       return <PhoneCameraPage />
     case 'history':

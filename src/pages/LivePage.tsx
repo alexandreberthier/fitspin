@@ -268,7 +268,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     if (!landmarkerRef.current) {
       const { createPoseLandmarker } = await import('../pose/landmarker')
       // Fast model for the live preview; the recording is analysed with the accurate one afterwards.
-      landmarkerRef.current = await createPoseLandmarker('preview')
+      landmarkerRef.current = (await createPoseLandmarker('preview')).landmarker
       setDetectorReady(true)
     }
     startDetection()
@@ -377,9 +377,12 @@ export function LivePage({ bikeType, onRecorded }: Props) {
     recordingRef.current = null
     recordingActiveRef.current = false
     setPhase('saving')
-    const blob = await recording.stop()
+    const recorded = await recording.stop()
     beep(audioRef.current, 880, 0.15)
     window.setTimeout(() => beep(audioRef.current, 1320, 0.25), 180)
+    // Camera recordings cannot be seeked reliably in every browser (see makeSeekable).
+    const { makeSeekable } = await import('../pose/remux')
+    const blob = await makeSeekable(recorded)
     const time = new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }).replace(/[/:]/g, '-')
     const name = `Live-Aufnahme ${time}.${fileExtension(recording.mimeType)}`
 

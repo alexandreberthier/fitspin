@@ -12,8 +12,11 @@ export interface Landmark {
 
 /** Pose result of one sampled video frame. `landmarks` is null if no pose was found. */
 export interface PoseFrame {
-  /** Time in the video in seconds. */
+  /** Time in the video in seconds at which this frame was sampled. */
   time: number
+  /** Start time of the video picture that was analysed, if known (WebCodecs). Two samples
+   *  hitting the same picture (video with fewer frames per second than sampled) share it. */
+  frameTime?: number
   landmarks: Landmark[] | null
 }
 

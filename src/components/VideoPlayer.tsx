@@ -28,6 +28,22 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
 
     let stopped = false
     let handle = 0
+    // Start time of the picture on screen during playback. The player's currentTime runs ahead of
+    // the picture by up to a frame (differently in each browser); the frame callback reports the
+    // picture itself, so the skeleton always matches it.
+    let presented: number | null = null
+    let frameHandle = 0
+    const onFrame = (_now: number, metadata: VideoFrameCallbackMetadata) => {
+      presented = metadata.mediaTime
+      frameHandle = video.requestVideoFrameCallback(onFrame)
+    }
+    const frameCallbacks = 'requestVideoFrameCallback' in video
+    if (frameCallbacks) frameHandle = video.requestVideoFrameCallback(onFrame)
+    // After a jump the last reported picture is outdated until the next one is shown.
+    const forgetPresented = () => {
+      presented = null
+    }
+    video.addEventListener('seeking', forgetPresented)
 
     const render = () => {
       // Match the canvas resolution to the displayed video size (sharp on HiDPI screens).
@@ -40,12 +56,14 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
         canvas.height = h
       }
       // Outside the analysed part of a long video there is no skeleton to draw.
-      const index = frameIndexAt(video.currentTime, frames[0]?.time ?? 0, frames.length, fps)
+      // Paused or seeking: the picture is the one at currentTime.
+      const playing = !video.paused && !video.seeking && presented !== null
+      const index = frameIndexAt(frames, playing ? (presented as number) : video.currentTime, fps)
       drawSkeleton(ctx, index >= 0 ? frames[index].landmarks : null, side)
     }
 
     // The poses are pre-computed, so the overlay only has to look up the frame
-    // for the current video time. A rAF loop (instead of requestVideoFrameCallback)
+    // for the picture on screen. A rAF loop (in addition to the frame callback)
     // also keeps it correct while paused, after seeking or resizing.
     const loop = () => {
       if (stopped) return
@@ -56,6 +74,8 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
     return () => {
       stopped = true
       cancelAnimationFrame(handle)
+      if (frameCallbacks) video.cancelVideoFrameCallback(frameHandle)
+      video.removeEventListener('seeking', forgetPresented)
     }
   }, [ref, frames, side, fps])
 
