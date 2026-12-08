@@ -132,4 +132,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   gleitende Mittelwert hat Totpunkte abgeflacht (Knie am UT bei 90 U/min ca. 5° zu groß, Kurbelkreis und damit
   mm-Schätzungen zu klein); Simulation und Test in tests/analysis.test.ts (03.12.2026).
 - QR-Codes zeigen online auf die öffentliche Vercel-Produktionsadresse (Deployment-Adressen sind per Login geschützt).
+- MediaPipe braucht immer WebGL (auch mit CPU-Delegate, für das Einlesen der Bilder). Ohne WebGL (z. B. Firefox mit
+  abgeschalteter Hardwarebeschleunigung) zeigt die App jetzt eine verständliche Meldung statt „GLctx is undefined“
+  bzw. einer stummen Live-Vorschau. Getestet mit Playwright-Firefox (mit/ohne WebGL) und Edge (08.12.2026).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

@@ -30,7 +30,7 @@ import {
 } from '../pose/camera'
 import { drawSkeleton } from '../pose/drawSkeleton'
 import { LANDMARK_INDEX, type Landmark } from '../pose/landmarks'
-import { UserFacingError } from '../pose/errors'
+import { explainDetectionError, UserFacingError } from '../pose/errors'
 import { href } from '../router'
 import { isMobileDevice, type BikeType } from '../settings'
 
@@ -181,7 +181,14 @@ export function LivePage({ bikeType, onRecorded }: Props) {
         // VIDEO mode needs strictly increasing timestamps.
         const timestamp = Math.max(performance.now(), lastTimestampRef.current + 1)
         lastTimestampRef.current = timestamp
-        const pose = landmarker.detectForVideo(video, timestamp).landmarks[0]
+        let pose
+        try {
+          pose = landmarker.detectForVideo(video, timestamp).landmarks[0]
+        } catch (e) {
+          // Without this the loop would just stop and the preview would silently show no skeleton.
+          fail(explainDetectionError(e), 'Die Erkennung ist abgestürzt. Lade die Seite neu und probier es noch einmal.')
+          return
+        }
         const landmarks = pose ? pose.map(({ x, y, visibility }) => ({ x, y, visibility: visibility ?? 0 })) : null
         const status = checkAlignment(landmarks, video.videoWidth / video.videoHeight)
         historyRef.current = [...historyRef.current.slice(-(LIVE.checkWindow - 1)), status]

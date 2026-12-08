@@ -1,5 +1,6 @@
 import { ANALYSIS } from '../config'
 import { analysisWindow, type TimeWindow } from '../lib/videoWindow'
+import { explainDetectionError } from './errors'
 import { createPoseLandmarker } from './landmarker'
 import type { PoseFrame } from './landmarks'
 
@@ -122,6 +123,8 @@ export async function processVideo(src: string, options: ProcessOptions): Promis
     }
 
     return { frames, width: video.videoWidth, height: video.videoHeight, duration, window }
+  } catch (error) {
+    throw explainDetectionError(error)
   } finally {
     landmarker.close()
     video.removeAttribute('src')
