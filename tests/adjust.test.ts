@@ -6,12 +6,11 @@ import {
   mmPerPixelFromHeight,
   scaleMismatch,
   formatRange,
-  handlebarHeightChange,
   hipToAnkle,
   mmPerPixel,
   saddleHeightChange,
 } from '../src/lib/adjust'
-import { hipAngle, kneeFlexion, type Point } from '../src/lib/geometry'
+import { kneeFlexion, type Point } from '../src/lib/geometry'
 
 const metric = (median: number): MetricSummary => ({ median, sd: 0.5, count: 6, values: [median] })
 
@@ -20,8 +19,6 @@ function summary(overrides: Partial<CycleSummary>): CycleSummary {
     revolutions: [],
     rejectedRevolutions: 0,
     problem: null,
-    pathAspect: 1,
-    cameraWarning: false,
     ankleRadiusPx: 85,
     segments: { thigh: 290, shank: 290, torso: 300 },
     bdcTimes: [],
@@ -100,36 +97,6 @@ describe('saddleHeightChange', () => {
     const raised: Point = { x: hip.x, y: hip.y - e.maxMm / 2 }
     const after = kneeFlexion(raised, kneeFor(raised, ankle), ankle)
     expect(Math.abs(after - 38)).toBeLessThan(0.7) // rounding to whole mm + hip–ankle line not exactly vertical
-  })
-})
-
-describe('handlebarHeightChange', () => {
-  it('suggests raising the bars when the hip is too closed', () => {
-    const e = handlebarHeightChange(summary({ hipAtTdc: metric(50) }), 2)!
-    expect(e.direction).toBe('up')
-    // torso 300 px = 600 mm; 5° -> ~52 mm, 10° -> ~104 mm
-    expect(e.minMm).toBeCloseTo(52, -1)
-    expect(e.maxMm).toBeCloseTo(104, -1)
-  })
-
-  it('suggests lowering the bars when the hip is very open, nothing when in range', () => {
-    expect(handlebarHeightChange(summary({ hipAtTdc: metric(70) }), 2)!.direction).toBe('down')
-    expect(handlebarHeightChange(summary({}), 2)).toBeNull()
-  })
-
-  it('matches the geometry: rotating the trunk by the angle change lifts the shoulder by the estimate', () => {
-    const hip: Point = { x: 0, y: 0 }
-    const knee: Point = { x: 200, y: -60 } // thigh at top dead centre
-    const shoulder: Point = { x: 260, y: -150 }
-    const angle = hipAngle(shoulder, hip, knee)
-    expect(angle).toBeLessThan(55)
-    const torsoPx = Math.hypot(shoulder.x, shoulder.y)
-    const e = handlebarHeightChange(
-      summary({ hipAtTdc: metric(angle), segments: { thigh: 290, shank: 290, torso: torsoPx } }),
-      2,
-    )!
-    expect(e.direction).toBe('up')
-    expect(e.minMm).toBeGreaterThan(0)
   })
 })
 

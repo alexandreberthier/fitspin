@@ -117,25 +117,9 @@ export function saddleHeightChange(summary: CycleSummary, scale: number | null):
   ])
 }
 
-/**
- * Rough handlebar height change for the hip angle at top dead centre (road
- * bike). With the saddle fixed, raising the bars lifts the shoulders and rotates
- * the trunk about the hip: Δheight ≈ trunk length · sin(Δangle). Arms and
- * elbows can compensate, so this is only a rough guide.
- */
-export function handlebarHeightChange(
-  summary: CycleSummary,
-  scale: number | null,
-  hipRange: Range = REFERENCE.hipAngleAtTdc,
-): AdjustmentEstimate | null {
-  const hip = summary.hipAtTdc?.median
-  const torso = summary.segments.torso
-  if (scale === null || hip === undefined || torso === null) return null
-  const aims = targets(hip, hipRange)
-  if (!aims) return null
-  const torsoMm = torso * scale
-  return estimate([Math.sin((aims[0] - hip) * RAD) * torsoMm, Math.sin((aims[1] - hip) * RAD) * torsoMm])
-}
+// No mm estimate for the handlebar: the hip angle also depends on pelvis tilt, arms and elbows,
+// and the trunk-rotation model gave 6–10 cm for ordinary upright riders – more than spacers allow
+// and not credible. The report gives a direction and a small first step instead.
 
 /** "ca. 4–8 mm" / "ca. 5 mm" / "nur wenige Millimeter". */
 export function formatRange(e: AdjustmentEstimate): string {

@@ -173,10 +173,6 @@ export interface CycleSummary {
   validFrameShare: number
   /** Median cadence in revolutions per minute, null if no revolution was found. */
   cadenceRpm: number | null
-  /** Median shape of the ankle path (horizontal ÷ vertical extent), ≈ 1 for a side-on, level camera. */
-  pathAspect: number | null
-  /** True if pathAspect suggests the camera is not side-on or tilted. */
-  cameraWarning: boolean
   /** Median radius of the ankle path in pixels (≈ crank length; the scale for mm estimates). */
   ankleRadiusPx: number | null
   /** Median segment lengths in pixels. */
@@ -248,13 +244,10 @@ export function summariseCycles(angles: FrameAngles[]): CycleSummary {
 
   const at = (i: number, key: 'knee' | 'hip' | 'ankle') => angles[i]?.[key] ?? null
   const medianPeriod = median(revolutions.map(period))
-  const pathAspect = medianOf(
-    revolutions.map((r) => {
-      const h = extent(r, 'ankleY')
-      return h > 0 ? extent(r, 'ankleX') / h : null
-    }),
-  )
-  // The axis that is not foreshortened by a slightly turned/tilted camera is the longer one.
+  // Scale for mm estimates: the vertical travel of the ankle ≈ crank diameter (checked with lab
+  // video: 0.8 × shank). The horizontal extent is naturally smaller (≈ 0.7 of the vertical, the
+  // foot tilts during the stroke), so its shape says nothing reliable about the camera angle –
+  // an earlier camera warning based on it fired for correct recordings and was removed.
   const ankleRadiusPx = medianOf(revolutions.map((r) => Math.max(extent(r, 'ankleX'), extent(r, 'ankleY')) / 2))
 
   const validFrameShare = angles.length ? angles.filter((a) => a.valid).length / angles.length : 0
@@ -277,9 +270,6 @@ export function summariseCycles(angles: FrameAngles[]): CycleSummary {
     problem,
     validFrameShare,
     cadenceRpm: Number.isFinite(medianPeriod) && medianPeriod > 0 ? 60 / medianPeriod : null,
-    pathAspect,
-    cameraWarning:
-      pathAspect !== null && (pathAspect < PLAUSIBILITY.pathAspect.min || pathAspect > PLAUSIBILITY.pathAspect.max),
     ankleRadiusPx,
     segments,
     kneeAtBdc: summarise(revolutions.map((r) => at(r.start, 'knee'))),
@@ -344,23 +334,27 @@ export interface Finding {
   rating: Rating | null
   /** True if the measurement lies so close to a bound that it gives no clear statement (see isBorderline). */
   borderline?: boolean
+  /** Outside the range on a side that is fine for comfort (e.g. sitting upright): a tip, no step. */
+  optional?: boolean
   /** Plain-language explanation and suggestion (always phrased as a guideline). */
   text: string
 }
 
-/** Rated outside its range and clear enough to act on (not borderline). */
-export function needsAdjustment(f: Pick<Finding, 'rating' | 'borderline'> | undefined): boolean {
-  return (f?.rating === 'low' || f?.rating === 'high') && !f.borderline
+/** Rated outside its range, clear enough to act on (not borderline) and not just a matter of taste. */
+export function needsAdjustment(f: Pick<Finding, 'rating' | 'borderline' | 'optional'> | undefined): boolean {
+  return (f?.rating === 'low' || f?.rating === 'high') && !f.borderline && !f.optional
 }
 
 /**
- * Values counted for "x of y values within the reference range". The ankle angle is left out:
- * its reference is practitioner experience only and it depends strongly on the pedalling style,
- * so it only supports the knee and never counts on its own.
+ * Rated values listed next to the saddle height in the verdict ("Außerdem bewertet"). The ankle
+ * angle is left out: its reference is practitioner experience only and it depends strongly on the
+ * pedalling style, so it only supports the knee and is shown with the other values.
  */
-export function ratingCount(findings: Finding[]): { inRange: number; total: number } {
-  const counted = findings.filter((f) => f.id !== 'ankle' && (f.rating === 'ok' || f.rating === 'low' || f.rating === 'high'))
-  return { inRange: counted.filter((f) => f.rating === 'ok').length, total: counted.length }
+export function alsoRated(findings: Finding[]): (Finding & { rating: 'ok' | 'low' | 'high' })[] {
+  return findings.filter(
+    (f): f is Finding & { rating: 'ok' | 'low' | 'high' } =>
+      f.id !== 'knee' && f.id !== 'ankle' && (f.rating === 'ok' || f.rating === 'low' || f.rating === 'high'),
+  )
 }
 
 const rangeText = (r: Range) => `${r.min}–${r.max}°`
@@ -451,6 +445,7 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       range: ref.range,
       rating,
       borderline,
+      optional: rating === ref.comfortSide,
       text,
       source: ref.source,
     }
@@ -493,7 +488,7 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
     ),
     upper(
       'back',
-      bikeType === 'tt' ? 'Rückenwinkel (Aero-Position)' : upperReference('back', bikeType) ? 'Rückenwinkel' : 'Rückenwinkel – Aero-Anzeiger',
+      bikeType === 'tt' ? 'Rückenwinkel (Aero-Position)' : 'Rückenwinkel',
       summary.back,
       'Winkel deines Rückens zur Waagerechten. Je flacher, desto weniger Luftwiderstand – aber desto mehr Belastung für Rücken, Nacken und Hüfte. Für dein Rad ist kein Richtwert hinterlegt; der Wert eignet sich gut zum Vergleichen zwischen Messungen.',
       { reference: 'kein Richtwert (Info)' },

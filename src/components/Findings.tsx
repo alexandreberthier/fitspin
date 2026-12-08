@@ -11,7 +11,7 @@ export function Findings({ findings }: Props) {
   return (
     <ul className="flex flex-col gap-3">
       {findings.map((f) => {
-        const status = f.rating ? findingStatus(f.rating, f.borderline) : null
+        const status = f.rating ? findingStatus(f.rating, f.borderline, f.optional) : null
         return (
           <li key={f.id} className="rounded-[2rem] bg-white/80 p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">

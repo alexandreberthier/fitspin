@@ -120,10 +120,10 @@ export const PLAUSIBILITY = {
   /** Vertical ankle travel per revolution must be at least this share of the shank
    *  length (on a bike it is roughly twice the crank length ≈ 0.8 × shank). */
   minAnkleTravelToShank: 0.3,
-  /** Shape of the ankle path (horizontal ÷ vertical extent). A side-on, level camera
-   *  sees roughly a circle (≈ 1); outside this range the camera is probably not
-   *  side-on (too narrow) or tilted (too flat). */
-  pathAspect: { min: 0.75, max: 1.33 },
+  /** Above this spread (standard deviation over the revolutions, degrees) a value is marked as
+   *  "unsicher erkannt" in the table of all values. Well-detected values vary by about 1–5°;
+   *  arms or hands hidden behind the handlebar gave 15–25° in test recordings. */
+  unreliableSpreadDeg: 10,
   /** Live mode: if a person was found in less than this share of the frames during
    *  recording, the analysis is skipped and the user asked to record again. */
   minLivePersonShare: 0.3,

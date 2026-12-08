@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  alsoRated,
   buildFindings,
   computeFrameAngles,
   needsAdjustment,
-  ratingCount,
   summariseCycles,
   type Finding,
 } from '../lib/analysis'
@@ -15,13 +15,12 @@ import { findingStatus } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
 import type { BikeProfile } from '../settings'
 import { Adjustments } from './Adjustments'
-import { AeroSection } from './AeroSection'
+import { BackSection } from './BackSection'
 import { BikePanel } from './BikePanel'
 import { Comparison } from './Comparison'
-import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
+import { AllValues, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
-import { InfoValues } from './InfoValues'
 import { RangeBar } from './RangeBar'
 import { IconArrowRight } from './icons'
 import { VideoPlayer } from './VideoPlayer'
@@ -48,6 +47,16 @@ interface Props {
 }
 
 const BIKE_PANEL_ID = 'dein-rad'
+
+/** Short names for the list next to the verdict. */
+const SHORT_TITLE: Record<Finding['id'], string> = {
+  knee: 'Sattelhöhe',
+  hip: 'Hüftwinkel',
+  ankle: 'Fußstellung',
+  shoulder: 'Schulterwinkel',
+  back: 'Rückenwinkel',
+  elbow: 'Ellbogenwinkel',
+}
 
 /** Main message of the report, derived from the knee angle (saddle height). */
 function verdict(knee: Finding | undefined): { title: string; color: string } {
@@ -137,12 +146,14 @@ export function Report({
   }
 
   const knee = findings.find((f) => f.id === 'knee')
-  const count = ratingCount(findings)
+  const others = alsoRated(findings)
   const main = verdict(knee)
   const kneeStatus = knee?.rating ? findingStatus(knee.rating, knee.borderline) : null
-  // Knee (saddle height) is shown in the verdict, the back angle under Aero.
-  const otherFindings = findings.filter((f) => f.id !== 'knee' && f.id !== 'back')
   const isRated = (f: Finding) => f.rating === 'ok' || f.rating === 'low' || f.rating === 'high'
+  const back = findings.find((f) => f.id === 'back')
+  // Main report: only rated values. Knee (saddle height) is in the verdict, a rated back angle under
+  // Aero; values without a reference for this bike are in "Alle Messwerte" (collapsed).
+  const ratedOthers = findings.filter((f) => f.id !== 'knee' && f.id !== 'back' && isRated(f))
 
   return (
     // Large screens: report left, video with skeleton right (sticky over both left blocks, so chart
@@ -199,14 +210,22 @@ export function Report({
                 <RangeBar value={knee.metric.median} spread={knee.metric.sd} range={knee.range} />
               </div>
             )}
-            <p className="mt-2 max-w-xl">
-              {knee?.text}{' '}
-              {count.total > 1 && (
-                <>
-                  Insgesamt liegen <strong>{count.inRange} von {count.total}</strong> bewerteten Werten im Richtwert.
-                </>
-              )}
-            </p>
+            <p className="mt-2 max-w-xl">{knee?.text}</p>
+            {others.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold">Außerdem bewertet:</span>
+                {others.map((f) => {
+                  const status = findingStatus(f.rating, f.borderline, f.optional)
+                  return (
+                    <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1">
+                      {SHORT_TITLE[f.id]}
+                      <span aria-hidden="true">{status.icon}</span>
+                      <span className="text-ink-soft">{status.label}</span>
+                    </span>
+                  )
+                })}
+              </div>
+            )}
             {saddle && needsAdjustment(knee) && (
               <p className="mt-4 inline-block rounded-2xl bg-white/70 px-4 py-3 font-semibold">
                 Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
@@ -256,8 +275,6 @@ export function Report({
       <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-3">
         <QualityStats summary={summary} />
 
-        <CameraWarning summary={summary} />
-
         {isScaleMismatch(mismatch) && (
           <p className="rounded-2xl bg-sun-soft/70 p-4 text-sm">
             <strong>Hinweis zu den Millimeter-Angaben:</strong> Kurbellänge und Körpergröße ergeben unterschiedliche
@@ -271,26 +288,14 @@ export function Report({
           <Adjustments summary={summary} findings={findings} profile={profile} onEditBike={editBike} />
         )}
 
-        {findings.length > 0 && (
+        {ratedOthers.length > 0 && (
           <section className="flex flex-col gap-4">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
-            <Findings findings={otherFindings.filter(isRated)} />
-            <InfoValues
-              findings={otherFindings.filter((f) => !isRated(f))}
-              bikeType={profile.bikeType}
-              onEditBike={editBike}
-            />
+            <Findings findings={ratedOthers} />
           </section>
         )}
 
-        {findings.length > 0 && (
-          <AeroSection
-            summary={summary}
-            back={findings.find((f) => f.id === 'back')}
-            profile={profile}
-            onEditBike={editBike}
-          />
-        )}
+        {back && isRated(back) && <BackSection back={back} aero={profile.bikeType === 'tt'} />}
 
         {entry && <Comparison current={entry} history={history} />}
 
@@ -315,14 +320,19 @@ export function Report({
         >
           <summary className="cursor-pointer list-none font-display text-xl font-bold tracking-tight">
             <span className="flex items-center justify-between">
-              Details & Diagramme
+              Alle Messwerte & Diagramme
               <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">
                 +
               </span>
             </span>
           </summary>
           <div className="mt-5 flex flex-col gap-5">
-            <MetricsTable summary={summary} />
+            <AllValues
+              summary={summary}
+              findings={findings}
+              mmPerPx={measurementScale(summary, profile)?.mmPerPx ?? null}
+              onEditBike={editBike}
+            />
             {detailsOpen && (
               <>
                 <p className="text-sm text-ink-soft print:hidden">

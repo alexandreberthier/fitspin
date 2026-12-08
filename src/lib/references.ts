@@ -14,12 +14,16 @@ export interface BikeReference {
   text: { low: string; high: string; ok: string }
   /** Short literature source (shown in the report). */
   source: string
+  /** Side of the range that is fine for comfort (sitting more upright): shown as an optional
+   *  tip for a sportier position, never as a necessary adjustment. */
+  comfortSide?: 'high'
 }
 
 const HIP_ROAD: BikeReference = {
   range: REFERENCE.hipAngleAtTdc,
   label: 'Rennrad',
   source: SOURCES.hipRoad,
+  comfortSide: 'high',
   text: {
     low: 'Der Hüftwinkel am oberen Totpunkt ist kleiner als der Richtwert, die Hüfte ist also recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher oder näher (z. B. Spacer, kürzerer Vorbau). Prüfe aber zuerst die Sattelhöhe.',
     high: 'Der Hüftwinkel am oberen Totpunkt ist größer als der Richtwert – du sitzt eher aufrecht. Für Komfort ist das in Ordnung; wer sportlicher sitzen möchte, kann den Lenker etwas tiefer oder weiter vorne montieren.',
@@ -31,6 +35,7 @@ const HIP_MTB: BikeReference = {
   range: REFERENCE.mtbHipAngleClosed,
   label: 'MTB',
   source: SOURCES.mtb,
+  comfortSide: 'high',
   text: {
     low: 'Der Hüftwinkel oben ist kleiner als der Orientierungsbereich fürs MTB – die Hüfte ist recht geschlossen. Mögliche Stellschrauben: Lenker etwas höher (Spacer, Lenker mit mehr Rise) oder ein kürzerer Vorbau. Prüfe aber zuerst die Sattelhöhe.',
     high: 'Der Hüftwinkel oben ist größer als der Orientierungsbereich fürs MTB – du sitzt eher aufrecht. Für Touren ist das in Ordnung; für mehr Druck aufs Vorderrad bergauf kann ein etwas tieferer Lenker helfen.',
@@ -53,6 +58,7 @@ const BACK_MTB: BikeReference = {
   range: REFERENCE.mtbBackAngle,
   label: 'MTB',
   source: SOURCES.mtb,
+  comfortSide: 'high',
   text: {
     low: 'Dein Rücken ist flacher als der Orientierungsbereich fürs MTB. Ein etwas höherer Lenker (Spacer, Lenker mit mehr Rise) entlastet Rücken und Nacken.',
     high: 'Du sitzt aufrechter als der Orientierungsbereich fürs MTB. Für Komfort ist das in Ordnung; ein etwas tieferer oder weiter vorne liegender Lenker bringt mehr Gewicht aufs Vorderrad.',
@@ -108,6 +114,9 @@ export function upperReference(metric: UpperMetric, bikeType: BikeType | null): 
 interface RatedUpper {
   id: string
   rating: 'low' | 'high' | 'ok' | 'info' | null
+  /** Borderline or optional values never decide the direction. */
+  borderline?: boolean
+  optional?: boolean
 }
 
 /**
@@ -119,7 +128,13 @@ interface RatedUpper {
 export function handlebarDirection(findings: RatedUpper[]): 'up' | 'down' | 'conflict' | null {
   const directions = new Set(
     findings
-      .filter((f) => (f.id === 'hip' || f.id === 'back') && (f.rating === 'low' || f.rating === 'high'))
+      .filter(
+        (f) =>
+          (f.id === 'hip' || f.id === 'back') &&
+          (f.rating === 'low' || f.rating === 'high') &&
+          !f.borderline &&
+          !f.optional,
+      )
       .map((f) => (f.rating === 'low' ? 'up' : 'down')),
   )
   if (directions.size === 0) return null

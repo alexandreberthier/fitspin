@@ -128,27 +128,27 @@ describe('summariseCycles', () => {
 })
 
 describe('plausibility checks', () => {
-  it('measures the ankle path: round for a side-on camera, radius ≈ crank radius', () => {
+  it('measures the ankle path: radius ≈ crank radius', () => {
     const summary = summariseCycles(computeFrameAngles(makeFrames(7), 'right', SIZE, SIZE))
     expect(summary.problem).toBeNull()
     expect(summary.rejectedRevolutions).toBe(0)
-    expect(summary.pathAspect).toBeCloseTo(1, 1)
-    expect(summary.cameraWarning).toBe(false)
     // smoothing flattens the extremes slightly
     expect(Math.abs(summary.ankleRadiusPx! - CRANK_RADIUS)).toBeLessThan(2)
     expect(summary.segments.thigh).toBeCloseTo(THIGH, 0)
     expect(summary.segments.shank).toBeCloseTo(SHANK, 0)
   })
 
-  it('warns when the ankle path is strongly oval (camera turned away from side-on)', () => {
-    // Squeeze all x coordinates around the crank centre, like a camera filming at an angle.
-    const frames = makeFrames(7).map((f) => ({
-      ...f,
-      landmarks: f.landmarks!.map((p) => ({ ...p, x: (CRANK.x + (p.x * SIZE - CRANK.x) * 0.6) / SIZE })),
-    }))
+  it('takes the crank radius from the vertical ankle travel, even if the path is narrow', () => {
+    // Real riders: the ankle path is only ≈ 0.7 as wide as high (the foot tilts during the stroke).
+    const frames = makeFrames(7).map((f) => {
+      const lm = f.landmarks!.map((p) => ({ ...p }))
+      const ankle = lm[LANDMARK_INDEX.right.ankle]
+      lm[LANDMARK_INDEX.right.ankle] = { ...ankle, x: (CRANK.x + (ankle.x * SIZE - CRANK.x) * 0.7) / SIZE }
+      return { ...f, landmarks: lm }
+    })
     const summary = summariseCycles(computeFrameAngles(frames, 'right', SIZE, SIZE))
-    expect(summary.pathAspect!).toBeLessThan(0.75)
-    expect(summary.cameraWarning).toBe(true)
+    expect(summary.problem).toBeNull()
+    expect(Math.abs(summary.ankleRadiusPx! - CRANK_RADIUS)).toBeLessThan(2)
   })
 
   it('rejects "revolutions" when the foot barely moves (not pedalling)', () => {

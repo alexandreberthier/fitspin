@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { ADJUST } from '../config'
-import { formatRange, handlebarHeightChange, measurementScale, saddleHeightChange } from '../lib/adjust'
+import { formatRange, measurementScale, saddleHeightChange } from '../lib/adjust'
 import { needsAdjustment, type CycleSummary, type Finding } from '../lib/analysis'
-import { handlebarDirection, upperReference } from '../lib/references'
+import { handlebarDirection } from '../lib/references'
 import type { BikeProfile } from '../settings'
 import { EditBikeButton } from './EditBikeButton'
 
@@ -128,10 +128,9 @@ function CrankInfo({ crankLengthMm }: { crankLengthMm: number | null }) {
 /** "What you can adjust": ordered, actionable hints with mm estimates and how-to guides. */
 export function Adjustments({ summary, findings, profile, onEditBike }: Props) {
   const knee = findings.find((f) => f.id === 'knee')
-  const hip = findings.find((f) => f.id === 'hip')
-  // Borderline values (bound within the spread) never lead to an adjustment, only to a second measurement.
+  // Borderline values (bound within the spread) never lead to an adjustment, only to a second
+  // measurement; optional ones (more upright, fine for comfort) only to a tip.
   const kneeOff = needsAdjustment(knee)
-  const hipOff = needsAdjustment(hip)
   const tt = profile.bikeType === 'tt'
   const adjustable = (f: Finding) => f.id === 'knee' || f.id === 'hip' || f.id === 'back' || f.id === 'shoulder'
   // Upper-body values that are rated for this bike type and clearly outside their range.
@@ -139,12 +138,11 @@ export function Adjustments({ summary, findings, profile, onEditBike }: Props) {
   const borderlineOff = findings.filter(
     (f) => adjustable(f) && f.borderline && (f.rating === 'low' || f.rating === 'high'),
   )
+  const optional = findings.filter((f) => adjustable(f) && f.optional && !f.borderline)
   const scale = measurementScale(summary, profile)
   const saddle = saddleHeightChange(summary, scale?.mmPerPx ?? null)
-  const hipRef = upperReference('hip', profile.bikeType)
-  const bars = hipRef ? handlebarHeightChange(summary, scale?.mmPerPx ?? null, hipRef.range) : null
   const stepLabel = kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'
-  const direction = handlebarDirection(findings.filter((f) => !f.borderline))
+  const direction = handlebarDirection(findings)
   const conflict = direction === 'conflict'
 
   const saddleTarget =
@@ -165,7 +163,9 @@ export function Adjustments({ summary, findings, profile, onEditBike }: Props) {
         <p className="rounded-[2rem] bg-leaf-soft p-6">
           {borderlineOff.length > 0
             ? 'Nach dieser Messung musst du nichts verstellen. Einzelne Werte liegen knapp außerhalb des Richtwerts – eine zweite Aufnahme zeigt, ob sich das bestätigt.'
-            : 'Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.'}
+            : optional.length > 0
+              ? 'Nach dieser Messung musst du nichts verstellen. Du sitzt etwas aufrechter als der Richtwert – für Komfort ist das in Ordnung.'
+              : 'Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.'}
         </p>
       )}
 
@@ -236,23 +236,33 @@ export function Adjustments({ summary, findings, profile, onEditBike }: Props) {
               miss neu – oder lass dir von einem Bike-Fitter helfen.
             </p>
           )}
-          {!tt && hipOff && !conflict && bars && (
+          {!tt && !conflict && direction && (
             <p className="mt-2">
-              Grobe Schätzung für den Lenker: <strong>{formatRange(bars)}</strong>{' '}
-              {bars.direction === 'up' ? 'höher' : 'tiefer'}. Das ist nur ein Anhaltspunkt – Arme und Ellbogen gleichen
-              viel aus. Spacer gibt es meist in 5- und 10-mm-Stärke.
-            </p>
-          )}
-          {!tt && hipOff && !conflict && !bars && !scale && (
-            <p className="mt-2">
-              Mit deiner Kurbellänge oder Körpergröße gibt es auch eine grobe Schätzung in mm.{' '}
-              <EditBikeButton onClick={onEditBike} />
+              Fang klein an: einen Spacer (5 oder 10 mm) umsetzen oder den Vorbau drehen, dann neu messen. Wie viele
+              Millimeter es insgesamt sein müssen, lässt sich aus dem Video nicht verlässlich sagen – Becken, Rücken und
+              Arme gleichen viel aus. Reicht das nicht, hilft ein anderer Vorbau oder ein Bike-Fitter.
             </p>
           )}
           <p className="mt-2 text-sm text-ink-soft">
             Richt- bzw. Orientierungswerte für deinen Radtyp. Ändere immer nur eine Sache und miss danach neu.
           </p>
           <div className="mt-4">{tt ? <PadGuide /> : <HandlebarGuide />}</div>
+        </div>
+      )}
+
+      {optional.length > 0 && (
+        <div className="rounded-[2rem] bg-white/80 p-6">
+          <p className="text-sm font-semibold text-ink-soft">Optional</p>
+          <h3 className="mt-1 font-display text-xl font-bold tracking-tight">Sportlicher sitzen?</h3>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            {optional.map((f) => (
+              <li key={f.id}>{f.text}</li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            Musst du nicht ändern. Wenn du es probieren willst: Lenker in kleinen Schritten tiefer (ein Spacer, 5–10 mm),
+            ein paar Ausfahrten testen und neu messen – nur so weit, wie es bequem bleibt.
+          </p>
         </div>
       )}
 

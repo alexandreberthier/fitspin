@@ -17,8 +17,6 @@ function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
     revolutions: Array(8).fill({ start: 0, end: 1, tdc: 0 }),
     rejectedRevolutions: 0,
     problem: null,
-    pathAspect: 1,
-    cameraWarning: false,
     ankleRadiusPx: 85,
     segments: { thigh: 290, shank: 290, torso: 300 },
     bdcTimes: [],

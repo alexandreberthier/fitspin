@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alsoRated,
   buildFindings,
   isBorderline,
   needsAdjustment,
   rate,
-  ratingCount,
   type CycleSummary,
   type Finding,
   type MetricSummary,
 } from '../src/lib/analysis'
+import { handlebarDirection } from '../src/lib/references'
+import { findingStatus } from '../src/lib/status'
 
 const metric = (median: number, sd = 1): MetricSummary => ({ median, sd, count: 6, values: [median] })
 
@@ -17,8 +19,6 @@ function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
     revolutions: [],
     rejectedRevolutions: 0,
     problem: null,
-    pathAspect: 1,
-    cameraWarning: false,
     ankleRadiusPx: null,
     segments: { thigh: null, shank: null, torso: null },
     bdcTimes: [],
@@ -198,16 +198,39 @@ describe('borderline values', () => {
   })
 })
 
-describe('ratingCount', () => {
-  it('counts rated values without the ankle and without information-only values', () => {
+describe('alsoRated', () => {
+  it('lists rated values besides the knee, without the ankle and information-only values', () => {
     const findings = buildFindings(summary({ ankleAtBdc: metric(25), hipAtTdc: metric(70) }), 'road')
-    // knee ok, hip high (rated), ankle high (not counted), shoulder/back/elbow info
-    expect(ratingCount(findings)).toEqual({ inRange: 1, total: 2 })
-    expect(ratingCount(buildFindings(summary()))).toEqual({ inRange: 1, total: 1 })
+    // knee ok (shown separately), hip high (rated), ankle high (not listed), shoulder/back/elbow info
+    expect(alsoRated(findings).map((f) => f.id)).toEqual(['hip'])
+    expect(alsoRated(buildFindings(summary()))).toEqual([])
   })
 
-  it('never counts unmeasurable values', () => {
+  it('never lists unmeasurable values', () => {
     const findings: Finding[] = buildFindings(summary({ hipAtTdc: null }), 'road')
-    expect(ratingCount(findings)).toEqual({ inRange: 1, total: 1 })
+    expect(alsoRated(findings)).toEqual([])
+  })
+})
+
+describe('optional values (more upright than the reference)', () => {
+  it('turns a clearly upright road hip angle into a tip, not a step', () => {
+    const hip = finding(summary({ hipAtTdc: metric(72) }), 'hip') // road: 55–65°
+    expect(hip).toMatchObject({ rating: 'high', optional: true })
+    expect(needsAdjustment(hip)).toBe(false)
+    expect(findingStatus(hip.rating!, hip.borderline, hip.optional).label).toBe('aufrecht – für Komfort ok')
+    expect(handlebarDirection(buildFindings(summary({ hipAtTdc: metric(72) }), 'road'))).toBeNull()
+  })
+
+  it('still asks for a change when the hip is too closed', () => {
+    const hip = finding(summary({ hipAtTdc: metric(48) }), 'hip')
+    expect(hip).toMatchObject({ rating: 'low', optional: false })
+    expect(needsAdjustment(hip)).toBe(true)
+    expect(handlebarDirection(buildFindings(summary({ hipAtTdc: metric(48) }), 'road'))).toBe('up')
+  })
+
+  it('treats an upright MTB back as optional', () => {
+    const back = buildFindings(summary({ back: metric(75) }), 'mtb').find((f) => f.id === 'back')!
+    expect(back).toMatchObject({ rating: 'high', optional: true })
+    expect(needsAdjustment(back)).toBe(false)
   })
 })

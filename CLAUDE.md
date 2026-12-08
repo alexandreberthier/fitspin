@@ -117,7 +117,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   verschlüsselt, kein Konto), funktioniert lokal und online. Abhängigkeit `trystero` begründet: ersetzt die eigene
   Vermittlung im Dev-Server, die statisch gehostet nicht möglich war; wird nur bei Bedarf geladen. Kein TURN.
 - „Dein Rad“ (Radtyp, Kurbellänge, Sattelhöhe) umgesetzt: Hüftwinkel nur beim Rennrad bewertet; mm-Schätzung
-  Sattel (Maßstab = Kurbellänge) und grobe Schätzung Lenker; Einstell-Anleitungen. Kurbellänge: keine Empfehlung
+  Sattel (Maßstab = Kurbellänge), Lenker nur Richtung (siehe unten); Einstell-Anleitungen. Kurbellänge: keine Empfehlung
   (keine validierte Fitting-Regel gefunden), nur Hintergrund-Info mit Quellen.
 - Vorher/Nachher-Vergleich + Verlauf (#/verlauf) umgesetzt: nur Messwerte, nur lokal im Browser (localStorage).
 - Farbpalette „Beere & Senf“ umgesetzt; Live-Aufnahme startet automatisch, sobald Fahrer bereit ist.
@@ -152,7 +152,7 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   zugeklappt, während der Auswertung („Während du wartest“) und ganz oben im Bericht; Hinweise wie „Jetzt angeben“
   öffnen das Feld. Am Handy steht das Video mit Skelett direkt unter dem Ergebnis, Vorschaubild = erster UT.
   Am PC ist „Handy als Kamera“ der empfohlene Weg (Webcam nur, wenn sie genau seitlich stehen kann); „Lieber alles
-  am Handy?“ ist zugeklappt. Unbewertete Werte stehen kompakt unter „Nur zur Info“.
+  am Handy?“ ist zugeklappt.
 - Grenzbereich: Liegt eine Richtwert-Grenze innerhalb Median ± Streuung, heißt es „knapp …“ – keine Verstell-Empfehlung,
   sondern zweite Messung (Richtwerte selbst unverändert). Die Fußstellung zählt nicht in „x von y bewerteten Werten“
   (Richtwert nur Praxiserfahrung, stützt nur das Knie).
@@ -167,4 +167,16 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Caching und Sicherheits-Header. Datenschutz-Seite (#/datenschutz) mit den echten Datenflüssen.
   Lighthouse lokal: Handy 95/100/100/100, PC 100/100/100/100 (Tempo/Barrierefreiheit/Best Practices/SEO).
   Offen: Impressum und Kontakt für die Datenschutz-Seite (Angaben von Alex nötig), Google Search Console.
+- Bericht nach Rückmeldung von Alex überarbeitet (08.12.2026):
+  - Statt „1 von 2 bewerteten Werten“ steht im Ergebnis „Außerdem bewertet:“ mit Namen und Status je Wert.
+  - Kamera-Hinweis „Weg des Fußes schmal statt rund“ entfernt: Der Knöchelweg ist auch bei genau seitlicher Kamera
+    natürlich schmal (Breite/Höhe ≈ 0,65–0,8 im Laborvideo), die Warnung kam also fast immer. Der mm-Maßstab nimmt
+    ohnehin die senkrechte Ausdehnung (≈ Kurbeldurchmesser).
+  - Lenker: keine mm-Schätzung mehr (Modell ergab 6–10 cm, unrealistisch – Becken, Rücken, Arme gleichen viel aus).
+    Stattdessen Richtung + „einen Spacer (5–10 mm) umsetzen, neu messen“.
+  - Aufrechter als der Richtwert (Hüfte Rennrad/MTB, Rücken MTB) = „aufrecht – für Komfort ok“: kein Verstell-Schritt,
+    nur optionaler Tipp „Sportlicher sitzen?“; zählt nicht für die Lenker-Richtung.
+  - Hauptbericht zeigt nur bewertete Werte. Alles ohne Richtwert (Schulter/Rücken/Ellbogen je nach Rad, Reach,
+    Überhöhung) steht zugeklappt unter „Alle Messwerte & Diagramme“, mit Erklärung je Wert; Streuung > 10° →
+    „schwankt stark – unsicher erkannt“. Rückenwinkel-Abschnitt nur, wenn bewertet (Triathlon: „Aero-Position“, MTB).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung).

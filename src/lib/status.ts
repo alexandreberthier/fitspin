@@ -14,9 +14,13 @@ export const STATUS: Record<Rating, StatusDisplay> = {
   info: { icon: 'i', label: 'nur Info', className: 'bg-line text-ink-soft' },
 }
 
-/** Display of a rating that may be borderline (bound within the spread): "knapp …". */
-export function findingStatus(rating: Rating, borderline = false): StatusDisplay {
+/**
+ * Display of a rating that may be borderline (bound within the spread): "knapp …", or optional
+ * (more upright than the range, fine for comfort).
+ */
+export function findingStatus(rating: Rating, borderline = false, optional = false): StatusDisplay {
   const base = STATUS[rating]
+  if (optional && !borderline) return { ...base, label: 'aufrecht – für Komfort ok', className: 'bg-sun-soft text-ink' }
   if (!borderline || rating === 'info') return base
   if (rating === 'ok') return { ...base, label: 'knapp im Richtwert' }
   return { ...base, label: `knapp ${base.label}`, className: 'bg-sun-soft text-ink' }
