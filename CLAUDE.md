@@ -41,7 +41,10 @@ tests/
 ```
 
 ## Fachliche Regeln (wichtig – nicht eigenmächtig ändern)
-- **Kamera**: genau seitlich, auf Tretlagerhöhe. Analysiert wird die der Kamera zugewandte Körperseite.
+- **Kamera**: genau seitlich (wichtigste Bedingung) und gerade, etwa auf Sattelhöhe. Analysiert wird die der
+  Kamera zugewandte Körperseite. (Entscheidung 08.12.2026, vorher „auf Tretlagerhöhe“: In einer Simulation ändert
+  die Kamerahöhe den Kniewinkel um < 1°, auf Tretlagerhöhe ist der Hüftwinkel sogar 2–3° ungenauer; 10° verdreht
+  kostet dagegen 3–4°.) Im Live-Bild zeigt eine Linie, wo der Sattel sein soll – nur Hilfe, keine Prüfung.
   Seite automatisch wählen über die mittlere `visibility` der linken vs. rechten Landmarks.
 - **Kniebeugewinkel** = 180° − Innenwinkel(Hüfte, Knie, Knöchel). 0° = gestrecktes Bein.
 - **Unterer Totpunkt (UT)** = Frame, in dem der Knöchel bzw. die Ferse im Bild am tiefsten ist

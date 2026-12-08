@@ -4,6 +4,7 @@ import { ANALYSIS, LIVE, PLAUSIBILITY, REFERENCE } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
 import { IconCheck, IconClose, IconInfo, IconRecord } from '../components/icons'
 import { PhoneQr, PhoneQrHelp } from '../components/PhoneHandoff'
+import { SaddleGuide } from '../components/SaddleGuide'
 import { checkAlignment, stableChecks, type AlignmentStatus, type StableChecks } from '../lib/alignment'
 import { rate } from '../lib/analysis'
 import { formatDegrees } from '../lib/format'
@@ -46,8 +47,9 @@ const CAMERA_STORAGE_KEY = 'bike-fitting:camera'
 
 const SETUP = [
   'Rad auf die Rolle stellen.',
-  'Kamera genau seitlich zum Rad, auf Höhe des Tretlagers (z. B. auf Büchern oder einem Mini-Stativ) und gerade – nicht nach oben oder unten geneigt.',
-  'So weit weg, dass du komplett ins Bild passt (oft 2–3 m). Bei niedriger Kamera passt im Hochformat meist mehr vom Fahrer ins Bild.',
+  'Kamera genau seitlich zum Rad, im rechten Winkel – das ist für genaue Werte am wichtigsten.',
+  'Etwa auf Sattelhöhe und gerade, z. B. auf einem Stuhl, Tisch oder Stativ. Die Linie im Kamerabild zeigt, wo der Sattel sein soll.',
+  'So weit weg, dass du komplett ins Bild passt (oft 2–3 m). Im Hochformat passt meist mehr vom Fahrer ins Bild.',
   'Helles Licht (sonst verwischen die Füße) und eng anliegende Kleidung.',
   'Nicht die Weitwinkel-Kamera nehmen (0,5× bzw. „Ultra Wide“) – sie verzerrt die Winkel.',
 ]
@@ -586,6 +588,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
                 className="absolute inset-0 h-full w-full object-cover"
               />
               <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+              {phase === 'preview' && <SaddleGuide />}
 
               {(phase === 'starting' || (phase === 'preview' && !detectorReady)) && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 p-5 text-sm text-cream">
@@ -687,7 +690,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
 
             {phase === 'preview' && detectorReady && checks.personFound && !checks.fullBodyVisible && (
               <p className="rounded-2xl bg-sun-soft p-4 text-sm">
-                Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Bei niedriger Kamera hilft oft auch das{' '}
+                Tipp: Passt nicht alles ins Bild? Stell die Kamera weiter weg. Oft hilft auch das{' '}
                 <strong>Hochformat</strong> – der Fahrer ist höher als breit.
               </p>
             )}
@@ -718,9 +721,9 @@ export function LivePage({ bikeType, onRecorded }: Props) {
                     <li className="flex items-start gap-3">
                       <IconInfo className="mt-0.5 h-6 w-6 shrink-0 text-ink-soft" />
                       <span>
-                        <span className="font-semibold">Kamera auf Tretlagerhöhe</span>
+                        <span className="font-semibold">Sattel etwa auf der Linie im Bild</span>
                         <span className="block text-sm text-ink-soft">
-                          Das kann die App nicht prüfen – bitte selbst kontrollieren.
+                          Nur eine Hilfe – ein paar Zentimeter höher oder tiefer sind kein Problem.
                         </span>
                       </span>
                     </li>

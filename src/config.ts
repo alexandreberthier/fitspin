@@ -159,6 +159,10 @@ export const ADJUST = {
 /** Live camera mode. ALL values here are TECHNICAL parameters for usability,
  *  not fitting reference values. */
 export const LIVE = {
+  /** Height of the saddle guide line in the camera image (share of the image height from
+   *  the top). With a level camera, saddle at 40 % puts the camera a bit below saddle
+   *  height and leaves more room below (feet) than above (head) – framing only. */
+  saddleGuideY: 0.4,
   /** Countdown before recording starts, so the rider can get on the bike. */
   countdownSeconds: 10,
   /** Length of the recording. At ~80–90 rpm this gives well over 5 revolutions. */

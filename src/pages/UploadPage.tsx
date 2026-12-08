@@ -7,8 +7,8 @@ interface Props {
 }
 
 const TIPS = [
-  'Genau seitlich gefilmt, Kamera auf Tretlagerhöhe',
-  'Ganzer Körper im Bild, am besten Querformat',
+  'Genau seitlich gefilmt, Kamera gerade und etwa auf Sattelhöhe',
+  'Ganzer Körper im Bild (Hoch- oder Querformat)',
   'Helles Licht und normales Objektiv (1×) – kein Weitwinkel (0,5×), das verzerrt die Winkel',
   'Mindestens 10 Kurbelumdrehungen (ca. 15–20 Sekunden)',
 ]

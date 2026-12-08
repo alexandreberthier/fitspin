@@ -7,7 +7,7 @@ export function Disclaimer() {
       <IconInfo className="mt-0.5 h-5 w-5 shrink-0" />
       <span>
         <strong>Gut zu wissen:</strong> Das ist eine 2D-Messung aus einem Video. Wie genau sie ist, hängt von der
-        Kameraposition ab (genau seitlich, auf Tretlagerhöhe). Alle Werte und Hinweise sind Richtwerte, keine
+        Kameraposition ab (genau seitlich und gerade). Alle Werte und Hinweise sind Richtwerte, keine
         medizinische Aussage. Bei Schmerzen oder Beschwerden wende dich an einen professionellen Bike-Fitter.
       </span>
     </p>

@@ -8,7 +8,7 @@ const STEPS = [
   {
     icon: IconSetup,
     title: 'Aufstellen',
-    text: 'Rad auf die Rolle, Handy oder Webcam genau seitlich auf Höhe des Tretlagers.',
+    text: 'Rad auf die Rolle, Handy oder Webcam genau seitlich daneben – etwa auf Sattelhöhe.',
     color: 'bg-brand-soft',
   },
   {
@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: 'Wie genau ist das?',
-    a: 'Die App misst in 2D aus dem Video und mittelt über viele Umdrehungen. Am genauesten wird es, wenn die Kamera genau seitlich, gerade und auf Höhe des Tretlagers steht – die App prüft das live mit. Die Ergebnisse sind Richtwerte für Hobby-Radfahrer, keine medizinische Aussage.',
+    a: 'Die App misst in 2D aus dem Video und mittelt über viele Umdrehungen. Am genauesten wird es, wenn die Kamera genau seitlich und gerade steht (etwa auf Sattelhöhe) – die App prüft das live mit. Die Ergebnisse sind Richtwerte für Hobby-Radfahrer, keine medizinische Aussage.',
   },
   {
     q: 'Wo bleibt mein Video?',

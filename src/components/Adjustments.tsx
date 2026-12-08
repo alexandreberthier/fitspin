@@ -183,7 +183,7 @@ export function Adjustments({ summary, findings, profile }: Props) {
           )}
           {saddle && saddle.maxMm > ADJUST.largeChangeMm && (
             <p className="mt-2 rounded-2xl bg-sun-soft/70 p-3 text-sm">
-              Das ist eine große Änderung. Prüfe zuerst, ob die Kamera wirklich seitlich und gerade auf Tretlagerhöhe
+              Das ist eine große Änderung. Prüfe zuerst, ob die Kamera wirklich genau seitlich und gerade
               stand, und verstelle in mehreren Schritten mit neuer Messung dazwischen.
             </p>
           )}

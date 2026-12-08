@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LIVE } from '../config'
 import { IconCheck, IconRecord, IconSwitch } from '../components/icons'
 import { Logo } from '../components/Logo'
+import { SaddleGuide } from '../components/SaddleGuide'
 import { isLevel, type Level } from '../lib/level'
 import { requestMotionPermission, watchLevel } from '../live/deviceLevel'
 import type { CameraLink } from '../live/phoneLink'
@@ -41,6 +42,8 @@ export function PhoneCameraPage() {
   const [error, setError] = useState<string | null>(null)
   const [level, setLevel] = useState<Level | null>(null)
   const [facing, setFacing] = useState<'environment' | 'user'>('environment')
+  /** Width ÷ height of the camera image; the preview uses it so nothing is cut off (portrait!). */
+  const [aspect, setAspect] = useState(16 / 9)
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const linkRef = useRef<CameraLink | null>(null)
@@ -122,8 +125,21 @@ export function PhoneCameraPage() {
         </p>
       ) : (
         <>
-          <div className="relative overflow-hidden rounded-[2rem] bg-ink">
-            <video ref={videoRef} muted playsInline className="block aspect-video h-auto w-full object-cover" />
+          <div
+            className="relative mx-auto w-full overflow-hidden rounded-[2rem] bg-ink"
+            style={{ aspectRatio: aspect, maxWidth: `calc(60vh * ${aspect})` }}
+          >
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              onResize={(e) => {
+                const v = e.currentTarget
+                if (v.videoWidth > 16 && v.videoHeight > 16) setAspect(v.videoWidth / v.videoHeight)
+              }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            {running && <SaddleGuide />}
             {running && (
               <span
                 className={`absolute top-3 left-3 rounded-full px-3 py-1.5 text-sm font-semibold ${
@@ -139,8 +155,9 @@ export function PhoneCameraPage() {
           {!running ? (
             <>
               <p className="text-lg">
-                Stell das Handy <strong>seitlich zum Rad auf Tretlagerhöhe</strong>, gerade und so weit weg, dass du
-                komplett im Bild bist. Das Bild und die Auswertung siehst du dann am PC.
+                Stell das Handy <strong>genau seitlich zum Rad</strong>, gerade und etwa auf Sattelhöhe – eine Linie im
+                Bild hilft dabei. So weit weg, dass du komplett im Bild bist. Das Bild und die Auswertung siehst du dann
+                am PC.
               </p>
               <button type="button" onClick={() => void start()} className="btn btn-primary h-14 text-base">
                 <IconRecord className="h-5 w-5" />
