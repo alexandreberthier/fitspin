@@ -51,23 +51,40 @@ export function PhoneQrHelp({ state }: { state: PhoneUrlState }) {
   return null
 }
 
-/** Start page, desktop only: do everything on the phone (recording and analysis). */
+/**
+ * Start page, desktop only: do everything on the phone (recording and analysis).
+ * Collapsed – the main desktop path is "Live mit Kamera" with the phone as camera.
+ */
 export function PhoneHandoff() {
   const state = usePhoneUrl(href('live'))
   if (state.kind === 'loading') return null
   return (
-    <section className="grid gap-6 rounded-[2rem] bg-white/70 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
-      <PhoneQr state={state} />
-      <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Lieber alles am Handy?</h2>
-        {state.kind === 'ready' && (
-          <p className="mt-2 text-ink-soft">
-            Scanne den Code mit der Handy-Kamera – Aufnahme und Auswertung laufen dann komplett am Handy.
-            {isPrivateNetworkUrl(state.url) && ' Handy und PC müssen dafür im selben WLAN sein.'}
-          </p>
-        )}
-        <PhoneQrHelp state={state} />
+    <details className="group rounded-[2rem] bg-white/60 p-5 sm:p-6">
+      <summary className="cursor-pointer list-none">
+        <span className="flex items-center justify-between gap-3">
+          <span>
+            <span className="block font-display text-xl font-bold tracking-tight">Lieber alles am Handy machen?</span>
+            <span className="block text-sm text-ink-soft">
+              QR-Code anzeigen – Aufnahme und Auswertung laufen dann komplett am Handy.
+            </span>
+          </span>
+          <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">
+            +
+          </span>
+        </span>
+      </summary>
+      <div className="mt-5 grid gap-6 sm:grid-cols-[auto_1fr] sm:items-center">
+        <PhoneQr state={state} />
+        <div>
+          {state.kind === 'ready' && (
+            <p className="text-ink-soft">
+              Scanne den Code mit der Handy-Kamera.
+              {isPrivateNetworkUrl(state.url) && ' Handy und PC müssen dafür im selben WLAN sein.'}
+            </p>
+          )}
+          <PhoneQrHelp state={state} />
+        </div>
       </div>
-    </section>
+    </details>
   )
 }

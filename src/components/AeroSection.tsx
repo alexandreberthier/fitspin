@@ -1,14 +1,17 @@
 import { measurementScale } from '../lib/adjust'
 import type { CycleSummary, Finding } from '../lib/analysis'
 import { formatDegrees } from '../lib/format'
-import { STATUS } from '../lib/status'
+import { findingStatus } from '../lib/status'
 import type { BikeProfile } from '../settings'
+import { EditBikeButton } from './EditBikeButton'
 import { RangeBar } from './RangeBar'
 
 interface Props {
   summary: CycleSummary
   back: Finding | undefined
   profile: BikeProfile
+  /** Opens the bike details (crank length / body height). */
+  onEditBike?: () => void
 }
 
 /** Small drawing of the measured back angle (line against the horizontal). */
@@ -30,11 +33,11 @@ function BackAngleSketch({ angle }: { angle: number }) {
 }
 
 /** Back angle as aerodynamics indicator plus reach and drop for comparing measurements. */
-export function AeroSection({ summary, back, profile }: Props) {
+export function AeroSection({ summary, back, profile, onEditBike }: Props) {
   const scale = measurementScale(summary, profile)?.mmPerPx ?? null
   const reach = scale && summary.reachPx !== null ? Math.round((summary.reachPx * scale) / 5) * 5 : null
   const drop = scale && summary.dropPx !== null ? Math.round((summary.dropPx * scale) / 5) * 5 : null
-  const status = back?.rating ? STATUS[back.rating] : null
+  const status = back?.rating ? findingStatus(back.rating, back.borderline) : null
 
   return (
     <section className="flex flex-col gap-4">
@@ -87,8 +90,8 @@ export function AeroSection({ summary, back, profile }: Props) {
           </dl>
         ) : (
           <p className="mt-2 text-ink-soft">
-            Gib unter „Dein Rad“ deine Kurbellänge (oder deine Körpergröße) an, dann schätzt die App Reach und
-            Überhöhung in Millimetern.
+            Mit deiner Kurbellänge (oder deiner Körpergröße) schätzt die App Reach und Überhöhung in Millimetern.{' '}
+            <EditBikeButton onClick={onEditBike} />
           </p>
         )}
         <p className="mt-3 text-sm text-ink-soft">

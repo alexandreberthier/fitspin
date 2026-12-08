@@ -1,19 +1,27 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { buildFindings, computeFrameAngles, summariseCycles, type Finding } from '../lib/analysis'
+import {
+  buildFindings,
+  computeFrameAngles,
+  needsAdjustment,
+  ratingCount,
+  summariseCycles,
+  type Finding,
+} from '../lib/analysis'
 import { formatRange, isScaleMismatch, measurementScale, saddleHeightChange, scaleMismatch } from '../lib/adjust'
 import { formatClock, formatDegrees } from '../lib/format'
 import { measurementFromSummary, type SavedMeasurement } from '../lib/history'
 import { chooseSide } from '../lib/side'
-import { STATUS } from '../lib/status'
+import { findingStatus } from '../lib/status'
 import type { ProcessResult } from '../pose/processVideo'
 import type { BikeProfile } from '../settings'
 import { Adjustments } from './Adjustments'
 import { AeroSection } from './AeroSection'
-import { BikeProfileForm } from './BikeProfileForm'
+import { BikePanel } from './BikePanel'
 import { Comparison } from './Comparison'
 import { CameraWarning, MetricsTable, QualityProblem, QualityStats } from './CycleSummaryView'
 import { Disclaimer } from './Disclaimer'
 import { Findings } from './Findings'
+import { InfoValues } from './InfoValues'
 import { RangeBar } from './RangeBar'
 import { IconArrowRight } from './icons'
 import { VideoPlayer } from './VideoPlayer'
@@ -39,15 +47,25 @@ interface Props {
   onRemeasure: () => void
 }
 
+const BIKE_PANEL_ID = 'dein-rad'
+
 /** Main message of the report, derived from the knee angle (saddle height). */
 function verdict(knee: Finding | undefined): { title: string; color: string } {
+  const borderline = knee?.borderline === true
   switch (knee?.rating) {
     case 'ok':
-      return { title: 'Deine Sattelhöhe passt.', color: 'bg-leaf-soft' }
+      return {
+        title: borderline ? 'Deine Sattelhöhe passt – knapp an der Grenze.' : 'Deine Sattelhöhe passt.',
+        color: 'bg-leaf-soft',
+      }
     case 'low':
-      return { title: 'Dein Sattel ist wahrscheinlich etwas zu hoch.', color: 'bg-brand-soft' }
+      return borderline
+        ? { title: 'Dein Sattel ist eventuell etwas zu hoch – knapp an der Grenze.', color: 'bg-sun-soft' }
+        : { title: 'Dein Sattel ist wahrscheinlich etwas zu hoch.', color: 'bg-brand-soft' }
     case 'high':
-      return { title: 'Dein Sattel ist wahrscheinlich etwas zu tief.', color: 'bg-brand-soft' }
+      return borderline
+        ? { title: 'Dein Sattel ist eventuell etwas zu tief – knapp an der Grenze.', color: 'bg-sun-soft' }
+        : { title: 'Dein Sattel ist wahrscheinlich etwas zu tief.', color: 'bg-brand-soft' }
     default:
       return { title: 'Die Sattelhöhe ließ sich nicht messen.', color: 'bg-sun-soft' }
   }
@@ -83,6 +101,14 @@ export function Report({
   const [dateIso] = useState(() => new Date().toISOString())
   const date = new Date(dateIso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const [note, setNote] = useState('')
+  // Without a bike type, hip, back and shoulder are not rated – so the details are asked for right away.
+  const [bikeOpen, setBikeOpen] = useState(() => profile.bikeType === null)
+  const editBike = () => {
+    setBikeOpen(true)
+    requestAnimationFrame(() =>
+      document.getElementById(BIKE_PANEL_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    )
+  }
 
   // Save reliable results automatically (values only) – updated when profile or note change.
   const entry = useMemo(
@@ -111,15 +137,17 @@ export function Report({
   }
 
   const knee = findings.find((f) => f.id === 'knee')
-  const rated = findings.filter((f) => f.rating === 'ok' || f.rating === 'low' || f.rating === 'high')
-  const okCount = rated.filter((f) => f.rating === 'ok').length
+  const count = ratingCount(findings)
   const main = verdict(knee)
-  const kneeStatus = knee?.rating ? STATUS[knee.rating] : null
+  const kneeStatus = knee?.rating ? findingStatus(knee.rating, knee.borderline) : null
+  // Knee (saddle height) is shown in the verdict, the back angle under Aero.
+  const otherFindings = findings.filter((f) => f.id !== 'knee' && f.id !== 'back')
+  const isRated = (f: Finding) => f.rating === 'ok' || f.rating === 'low' || f.rating === 'high'
 
   return (
-    // Large screens: report left, video with skeleton right (sticky, so chart clicks are visible).
-    // Small screens: one column; the left column wrapper is "display: contents" and `order`
-    // keeps the video between "Dein Rad" and the details, as before.
+    // Large screens: report left, video with skeleton right (sticky over both left blocks, so chart
+    // clicks are visible). Small screens: one column – verdict and bike first, then the video with the
+    // skeleton (it shows whether the detection worked), then the rest.
     <article className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-x-10">
       <header className="lg:col-span-2">
         <p className="text-sm text-ink-soft">
@@ -130,7 +158,7 @@ export function Report({
         </h1>
       </header>
 
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-2">
         {findings.length === 0 ? (
           <section className="rounded-[2rem] bg-brand-soft p-7 sm:p-9">
             <h2 className="font-display text-3xl font-bold tracking-tight text-balance">
@@ -173,13 +201,13 @@ export function Report({
             )}
             <p className="mt-2 max-w-xl">
               {knee?.text}{' '}
-              {rated.length > 0 && (
+              {count.total > 1 && (
                 <>
-                  Insgesamt liegen <strong>{okCount} von {rated.length}</strong> bewerteten Werten im Richtwert.
+                  Insgesamt liegen <strong>{count.inRange} von {count.total}</strong> bewerteten Werten im Richtwert.
                 </>
               )}
             </p>
-            {saddle && (
+            {saddle && needsAdjustment(knee) && (
               <p className="mt-4 inline-block rounded-2xl bg-white/70 px-4 py-3 font-semibold">
                 Schätzung: Sattel {formatRange(saddle)} {saddle.direction === 'up' ? 'höher' : 'tiefer'} – Details unten.
               </p>
@@ -188,6 +216,44 @@ export function Report({
           </section>
         )}
 
+        {findings.length > 0 && (
+          <BikePanel
+            id={BIKE_PANEL_ID}
+            profile={profile}
+            onChange={onProfileChange}
+            open={bikeOpen}
+            onOpenChange={setBikeOpen}
+            hint="Damit Hüfte, Rücken und Schulter passend zu deinem Rad bewertet werden und die App Millimeter schätzen kann. Änderungen wirken sofort und gelten auch für die nächste Messung."
+          />
+        )}
+      </div>
+
+      <section className="flex flex-col gap-3 print:hidden lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-2">
+        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Deine Aufnahme</h2>
+        {/* Limit the height of portrait videos so the sticky column fits on the screen. */}
+        <div className="mx-auto w-full" style={{ maxWidth: result.height > 0 ? `calc(60vh * ${result.width / result.height})` : undefined }}>
+          <VideoPlayer
+            src={videoUrl}
+            frames={result.frames}
+            side={side}
+            videoRef={videoRef}
+            initialTime={summary.bdcTimes[0]}
+          />
+        </div>
+        <p className="text-sm text-ink-soft">
+          Farbig hervorgehoben ist die Körperseite, die zur Kamera zeigt. Graue Punkte wurden zu unsicher erkannt und
+          zählen nicht mit.
+          {result.window.end - result.window.start < result.duration && (
+            <>
+              {' '}
+              Ausgewertet wurde der Abschnitt {formatClock(result.window.start)}–{formatClock(result.window.end)} deines
+              Videos; nur dort ist das Skelett eingezeichnet.
+            </>
+          )}
+        </p>
+      </section>
+
+      <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-3">
         <QualityStats summary={summary} />
 
         <CameraWarning summary={summary} />
@@ -201,18 +267,29 @@ export function Report({
           </p>
         )}
 
-        {findings.length > 0 && <Adjustments summary={summary} findings={findings} profile={profile} />}
+        {findings.length > 0 && (
+          <Adjustments summary={summary} findings={findings} profile={profile} onEditBike={editBike} />
+        )}
 
         {findings.length > 0 && (
           <section className="flex flex-col gap-4">
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Weitere Werte</h2>
-            {/* The knee (saddle height) is shown in the verdict above, the back angle under Aero. */}
-            <Findings findings={findings.filter((f) => f.id !== 'knee' && f.id !== 'back')} />
+            <Findings findings={otherFindings.filter(isRated)} />
+            <InfoValues
+              findings={otherFindings.filter((f) => !isRated(f))}
+              bikeType={profile.bikeType}
+              onEditBike={editBike}
+            />
           </section>
         )}
 
         {findings.length > 0 && (
-          <AeroSection summary={summary} back={findings.find((f) => f.id === 'back')} profile={profile} />
+          <AeroSection
+            summary={summary}
+            back={findings.find((f) => f.id === 'back')}
+            profile={profile}
+            onEditBike={editBike}
+          />
         )}
 
         {entry && <Comparison current={entry} history={history} />}
@@ -232,16 +309,8 @@ export function Report({
           </label>
         )}
 
-        <section className="rounded-[2rem] bg-white/60 p-6 print:hidden">
-          <h2 className="font-display text-2xl font-bold tracking-tight">Dein Rad</h2>
-          <p className="mt-1 mb-5 text-sm text-ink-soft">
-            Änderungen wirken sofort auf die Hinweise oben und werden für die nächste Messung gespeichert.
-          </p>
-          <BikeProfileForm value={profile} onChange={onProfileChange} />
-        </section>
-
         <details
-          className="group order-1 rounded-[2rem] bg-white/60 p-5 sm:p-6 lg:order-none"
+          className="group rounded-[2rem] bg-white/60 p-5 sm:p-6"
           onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
         >
           <summary className="cursor-pointer list-none font-display text-xl font-bold tracking-tight">
@@ -268,7 +337,7 @@ export function Report({
           </div>
         </details>
 
-        <div className={`order-1 grid gap-3 print:hidden lg:order-none ${canSaveVideo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+        <div className={`grid gap-3 print:hidden ${canSaveVideo ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
           <button
             type="button"
             onClick={onRemeasure}
@@ -289,29 +358,8 @@ export function Report({
           </button>
         </div>
 
-        <div className="order-1 lg:order-none">
-          <Disclaimer />
-        </div>
+        <Disclaimer />
       </div>
-
-      <section className="flex flex-col gap-3 print:hidden lg:sticky lg:top-20">
-        <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Deine Aufnahme</h2>
-        {/* Limit the height of portrait videos so the sticky column fits on the screen. */}
-        <div className="mx-auto w-full" style={{ maxWidth: result.height > 0 ? `calc(60vh * ${result.width / result.height})` : undefined }}>
-          <VideoPlayer src={videoUrl} frames={result.frames} side={side} videoRef={videoRef} />
-        </div>
-        <p className="text-sm text-ink-soft">
-          Farbig hervorgehoben ist die Körperseite, die zur Kamera zeigt. Graue Punkte wurden zu unsicher erkannt und
-          zählen nicht mit.
-          {result.window.end - result.window.start < result.duration && (
-            <>
-              {' '}
-              Ausgewertet wurde der Abschnitt {formatClock(result.window.start)}–{formatClock(result.window.end)} deines
-              Videos; nur dort ist das Skelett eingezeichnet.
-            </>
-          )}
-        </p>
-      </section>
     </article>
   )
 }

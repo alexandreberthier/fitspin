@@ -11,13 +11,31 @@ interface Props {
   fps?: number
   /** Optional: lets the parent seek the video (e.g. from a chart click). */
   videoRef?: React.RefObject<HTMLVideoElement | null>
+  /** Picture to show before playback starts (seconds), e.g. a bottom dead centre with the skeleton. */
+  initialTime?: number
 }
 
 /** Video with the detected skeleton drawn on a canvas on top. */
-export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, videoRef }: Props) {
+export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, videoRef, initialTime }: Props) {
   const ownVideoRef = useRef<HTMLVideoElement>(null)
   const ref = videoRef ?? ownVideoRef
   const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  // Show a meaningful picture with the skeleton instead of the (often dark) first frame.
+  // Only once per video and only while nobody has touched the player yet.
+  useEffect(() => {
+    const video = ref.current
+    if (!video || initialTime === undefined || !Number.isFinite(initialTime) || initialTime <= 0) return
+    const jump = () => {
+      if (video.currentTime === 0 && video.paused) video.currentTime = initialTime
+    }
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      jump()
+      return
+    }
+    video.addEventListener('loadedmetadata', jump, { once: true })
+    return () => video.removeEventListener('loadedmetadata', jump)
+  }, [ref, src, initialTime])
 
   useEffect(() => {
     const video = ref.current
@@ -81,7 +99,7 @@ export function VideoPlayer({ src, frames, side, fps = ANALYSIS.sampleFps, video
 
   return (
     <div className="relative w-full overflow-hidden rounded-[2rem] bg-ink">
-      <video ref={ref} src={src} controls playsInline muted loop className="block h-auto w-full" />
+      <video ref={ref} src={src} controls playsInline muted loop preload="auto" className="block h-auto w-full" />
       <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
     </div>
   )

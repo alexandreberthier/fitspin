@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { buildFindings, rate, type CycleSummary, type MetricSummary } from '../src/lib/analysis'
+import {
+  buildFindings,
+  isBorderline,
+  needsAdjustment,
+  rate,
+  ratingCount,
+  type CycleSummary,
+  type Finding,
+  type MetricSummary,
+} from '../src/lib/analysis'
 
-const metric = (median: number): MetricSummary => ({ median, sd: 1, count: 6, values: [median] })
+const metric = (median: number, sd = 1): MetricSummary => ({ median, sd, count: 6, values: [median] })
 
 function summary(overrides: Partial<CycleSummary> = {}): CycleSummary {
   return {
@@ -138,5 +147,67 @@ describe('mountain bike, trekking and gravel references', () => {
     const s = summary({ shoulder: metric(95), hipAtTdc: metric(80), back: metric(60) })
     for (const id of ['hip', 'back', 'shoulder']) expect(find(s, 'gravel', id).rating).toBe('info')
     expect(find(s, 'gravel', 'knee').rating).toBe('ok') // knee is rated for every bike
+  })
+})
+
+describe('borderline values', () => {
+  const range = { min: 33, max: 43 }
+
+  it('is borderline when a bound lies within median ± spread, on either side', () => {
+    expect(isBorderline({ median: 31, sd: 2.5 }, range)).toBe(true) // just below
+    expect(isBorderline({ median: 34, sd: 1.5 }, range)).toBe(true) // inside, close to the lower bound
+    expect(isBorderline({ median: 44, sd: 1 }, range)).toBe(true) // exactly one spread above
+    expect(isBorderline({ median: 38, sd: 2 }, range)).toBe(false)
+    expect(isBorderline({ median: 28, sd: 2 }, range)).toBe(false) // clearly outside
+    expect(isBorderline({ median: 33, sd: Number.NaN }, range)).toBe(true) // on the bound itself
+  })
+
+  it('suggests a second measurement instead of a new saddle height for a borderline knee', () => {
+    const f = finding(summary({ kneeAtBdc: metric(31.5, 2) }), 'knee')
+    expect(f).toMatchObject({ rating: 'low', borderline: true })
+    expect(f.text).toContain('knapp unter')
+    expect(f.text).toContain('nachmessen')
+    expect(needsAdjustment(f)).toBe(false)
+    // clearly outside: adjustment as before
+    const clear = finding(summary({ kneeAtBdc: metric(28, 2) }), 'knee')
+    expect(clear.borderline).toBe(false)
+    expect(needsAdjustment(clear)).toBe(true)
+  })
+
+  it('warns which way not to go for a knee inside the range but close to a bound', () => {
+    const nearLow = finding(summary({ kneeAtBdc: metric(34, 2) }), 'knee')
+    expect(nearLow).toMatchObject({ rating: 'ok', borderline: true })
+    expect(nearLow.text).toContain('höher sollte der Sattel aber nicht')
+    const nearHigh = finding(summary({ kneeAtBdc: metric(42, 2) }), 'knee')
+    expect(nearHigh.text).toContain('tiefer sollte der Sattel aber nicht')
+  })
+
+  it('does not let the ankle support a borderline knee', () => {
+    const s = summary({ kneeAtBdc: metric(31.5, 2), ankleAtBdc: metric(25) })
+    expect(finding(s, 'ankle').text).toContain('Tretstil')
+  })
+
+  it('marks borderline upper-body values and asks for a second measurement', () => {
+    const hip = finding(summary({ hipAtTdc: metric(66, 2) }), 'hip') // road: 55–65°
+    expect(hip).toMatchObject({ rating: 'high', borderline: true })
+    expect(hip.text).toMatch(/^Der Wert liegt nur knapp über dem Richtwert/)
+    expect(needsAdjustment(hip)).toBe(false)
+    const inside = finding(summary({ hipAtTdc: metric(64, 2) }), 'hip')
+    expect(inside).toMatchObject({ rating: 'ok', borderline: true })
+    expect(inside.text).toContain('nah an der Grenze')
+  })
+})
+
+describe('ratingCount', () => {
+  it('counts rated values without the ankle and without information-only values', () => {
+    const findings = buildFindings(summary({ ankleAtBdc: metric(25), hipAtTdc: metric(70) }), 'road')
+    // knee ok, hip high (rated), ankle high (not counted), shoulder/back/elbow info
+    expect(ratingCount(findings)).toEqual({ inRange: 1, total: 2 })
+    expect(ratingCount(buildFindings(summary()))).toEqual({ inRange: 1, total: 1 })
+  })
+
+  it('never counts unmeasurable values', () => {
+    const findings: Finding[] = buildFindings(summary({ hipAtTdc: null }), 'road')
+    expect(ratingCount(findings)).toEqual({ inRange: 1, total: 1 })
   })
 })

@@ -5,7 +5,7 @@ import { PhoneHandoff } from '../components/PhoneHandoff'
 import { detectionSupportProblem } from '../pose/errors'
 import { href } from '../router'
 import { isMobileDevice, type BikeProfile } from '../settings'
-import { BikeProfileForm } from '../components/BikeProfileForm'
+import { BikePanel } from '../components/BikePanel'
 
 interface Props {
   profile: BikeProfile
@@ -16,6 +16,9 @@ interface Props {
 export function StartPage({ profile, onProfileChange }: Props) {
   // Told before filming, not after: some browsers cannot run the detection at all.
   const [problem] = useState(detectionSupportProblem)
+  const [desktop] = useState(() => !isMobileDevice())
+  // Collapsed: the bike can also be entered while the video is being analysed.
+  const [bikeOpen, setBikeOpen] = useState(false)
   return (
     <FlowLayout step={0} back={{ route: 'home', label: 'Startseite' }}>
       <div>
@@ -40,10 +43,12 @@ export function StartPage({ profile, onProfileChange }: Props) {
           <IconRecord className="h-10 w-10" />
           <h2 className="mt-8 font-display text-2xl font-bold tracking-tight">Live mit Kamera</h2>
           <p className="mt-2 text-ink/75">
-            Kamera an, die App prüft live, ob du gut im Bild bist, und nimmt dann 20 Sekunden auf.
+            {desktop
+              ? 'Am besten filmt dein Handy von der Seite (Verbindung per QR-Code), sonst die Webcam. Die App prüft live, ob du gut im Bild bist, und nimmt dann 20 Sekunden auf.'
+              : 'Kamera an, die App prüft live, ob du gut im Bild bist, und nimmt dann 20 Sekunden auf.'}
           </p>
           <span className="mt-6 flex items-center gap-2 font-semibold">
-            Kamera starten
+            {desktop ? 'Kamera wählen' : 'Kamera starten'}
             <IconArrowRight className="h-5 w-5 transition group-hover:translate-x-1" strokeWidth={2} />
           </span>
         </a>
@@ -65,22 +70,16 @@ export function StartPage({ profile, onProfileChange }: Props) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <details className="group rounded-[2rem] bg-white/60 p-5 sm:p-6" open={!profile.bikeType || !profile.crankLengthMm}>
-          <summary className="cursor-pointer list-none">
-            <span className="flex items-center justify-between gap-3">
-              <span>
-                <span className="block font-display text-xl font-bold tracking-tight">Dein Rad</span>
-                <span className="block text-sm text-ink-soft">Optional – damit die Hinweise genauer werden (z. B. in Millimetern).</span>
-              </span>
-              <span className="text-2xl text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
-            </span>
-          </summary>
-          <div className="mt-5">
-            <BikeProfileForm value={profile} onChange={onProfileChange} />
-          </div>
-        </details>
+        <BikePanel
+          title="Dein Rad (optional)"
+          profile={profile}
+          onChange={onProfileChange}
+          open={bikeOpen}
+          onOpenChange={setBikeOpen}
+          hint="Damit die Hinweise zu deinem Rad passen und die App Millimeter schätzen kann. Du kannst es auch während der Auswertung oder im Ergebnis angeben."
+        />
 
-        {!isMobileDevice() && <PhoneHandoff />}
+        {desktop && <PhoneHandoff />}
       </div>
     </FlowLayout>
   )

@@ -311,6 +311,23 @@ export function rate(value: number, range: Range): Exclude<Rating, 'info'> {
   return 'ok'
 }
 
+/**
+ * True if a bound of the reference range lies within the spread of the measurement
+ * (median ± standard deviation over the revolutions – the faint bar in the report).
+ * Then the single revolutions lie on both sides of the bound, and the measurement alone
+ * does not allow a clear statement: no adjustment is suggested, only a second measurement.
+ * The reference ranges themselves are unchanged.
+ */
+export function isBorderline(metric: Pick<MetricSummary, 'median' | 'sd'>, range: Range): boolean {
+  const spread = Number.isFinite(metric.sd) ? metric.sd : 0
+  return Math.abs(metric.median - range.min) <= spread || Math.abs(metric.median - range.max) <= spread
+}
+
+/** Which bound of the range a value is closer to. */
+function nearerBound(value: number, range: Range): 'min' | 'max' {
+  return Math.abs(value - range.min) <= Math.abs(value - range.max) ? 'min' : 'max'
+}
+
 export interface Finding {
   id: 'knee' | 'hip' | 'ankle' | 'shoulder' | 'back' | 'elbow'
   title: string
@@ -325,8 +342,25 @@ export interface Finding {
   /** Short literature source of the reference (shown in the report). */
   source?: string
   rating: Rating | null
+  /** True if the measurement lies so close to a bound that it gives no clear statement (see isBorderline). */
+  borderline?: boolean
   /** Plain-language explanation and suggestion (always phrased as a guideline). */
   text: string
+}
+
+/** Rated outside its range and clear enough to act on (not borderline). */
+export function needsAdjustment(f: Pick<Finding, 'rating' | 'borderline'> | undefined): boolean {
+  return (f?.rating === 'low' || f?.rating === 'high') && !f.borderline
+}
+
+/**
+ * Values counted for "x of y values within the reference range". The ankle angle is left out:
+ * its reference is practitioner experience only and it depends strongly on the pedalling style,
+ * so it only supports the knee and never counts on its own.
+ */
+export function ratingCount(findings: Finding[]): { inRange: number; total: number } {
+  const counted = findings.filter((f) => f.id !== 'ankle' && (f.rating === 'ok' || f.rating === 'low' || f.rating === 'high'))
+  return { inRange: counted.filter((f) => f.rating === 'ok').length, total: counted.length }
 }
 
 const rangeText = (r: Range) => `${r.min}–${r.max}°`
@@ -340,7 +374,11 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
   if (summary.problem !== null || !summary.enoughRevolutions) return []
 
   const knee = summary.kneeAtBdc
-  const kneeRating = knee ? rate(knee.median, REFERENCE.kneeFlexionAtBdc) : null
+  const kneeRange = REFERENCE.kneeFlexionAtBdc
+  const kneeRating = knee ? rate(knee.median, kneeRange) : null
+  const kneeBorderline = knee ? isBorderline(knee, kneeRange) : false
+  // Only a clear knee result is supported by the ankle angle.
+  const kneeClear = kneeBorderline ? null : kneeRating
   const ankle = summary.ankleAtBdc
   const ankleRating = ankle ? rate(ankle.median, REFERENCE.anklePlantarflexionAtBdc) : null
   const elbow = summary.elbow
@@ -356,6 +394,18 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
     high: 'Dein Knie ist am unteren Totpunkt stärker gebeugt als der Richtwert. Das spricht eher für einen etwas zu tiefen Sattel. Richtwert: Sattel etwas höher stellen – in kleinen Schritten und danach erneut messen.',
     ok: 'Die Kniebeugung am unteren Totpunkt liegt im Richtwertbereich. Die Sattelhöhe passt nach dieser Messung.',
   }
+  const kneeBorderlineText = {
+    low: 'Dein Kniewinkel liegt knapp unter dem Richtwert – einzelne Umdrehungen liegen aber schon im Bereich. Das kann auf einen minimal zu hohen Sattel hindeuten, ist aber keine klare Aussage. Richtwert: erst einmal nichts verstellen und mit einer zweiten Aufnahme nachmessen. Zeigt sie dasselbe, den Sattel in kleinen Schritten etwas tiefer stellen.',
+    high: 'Dein Kniewinkel liegt knapp über dem Richtwert – einzelne Umdrehungen liegen aber schon im Bereich. Das kann auf einen minimal zu tiefen Sattel hindeuten, ist aber keine klare Aussage. Richtwert: erst einmal nichts verstellen und mit einer zweiten Aufnahme nachmessen. Zeigt sie dasselbe, den Sattel in kleinen Schritten etwas höher stellen.',
+    okMin: 'Die Kniebeugung liegt im Richtwertbereich, aber nah an der Grenze zum gestreckten Bein – einzelne Umdrehungen liegen darunter. Verstellen musst du nichts; höher sollte der Sattel aber nicht werden.',
+    okMax: 'Die Kniebeugung liegt im Richtwertbereich, aber nah an der Grenze zum stärker gebeugten Knie – einzelne Umdrehungen liegen darüber. Verstellen musst du nichts; tiefer sollte der Sattel aber nicht werden.',
+  }
+  const kneeTextValue = (() => {
+    if (!knee || !kneeRating) return notMeasurable
+    if (!kneeBorderline) return kneeText[kneeRating]
+    if (kneeRating !== 'ok') return kneeBorderlineText[kneeRating]
+    return nearerBound(knee.median, kneeRange) === 'min' ? kneeBorderlineText.okMin : kneeBorderlineText.okMax
+  })()
 
   // The ankle angle depends strongly on pedalling style, so it is only used to
   // support (not to trigger) a saddle-height suggestion.
@@ -364,12 +414,12 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
     ankleTextValue = 'Die Fußstellung am unteren Totpunkt liegt im Richtwertbereich.'
   } else if (ankleRating === 'high') {
     ankleTextValue =
-      kneeRating === 'low'
+      kneeClear === 'low'
         ? 'Deine Fußspitze zeigt am unteren Totpunkt stärker nach unten als der Richtwert. Zusammen mit dem gestreckten Knie spricht auch das für einen etwas zu hohen Sattel.'
         : 'Deine Fußspitze zeigt am unteren Totpunkt stärker nach unten als der Richtwert. Das hängt stark vom Tretstil ab und ist allein kein Grund, etwas zu verstellen.'
   } else if (ankleRating === 'low') {
     ankleTextValue =
-      kneeRating === 'high'
+      kneeClear === 'high'
         ? 'Deine Ferse ist am unteren Totpunkt tiefer als der Richtwert. Zusammen mit dem stark gebeugten Knie spricht auch das für einen etwas zu tiefen Sattel.'
         : 'Deine Ferse ist am unteren Totpunkt tiefer als der Richtwert. Das hängt stark vom Tretstil ab und ist allein kein Grund, etwas zu verstellen.'
   }
@@ -386,6 +436,13 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
     if (!metric) return { id, title, metric, ...fallback, rating: null, text: notMeasurable }
     if (!ref) return { id, title, metric, ...fallback, rating: 'info', text: infoText }
     const rating = rate(metric.median, ref.range)
+    const borderline = isBorderline(metric, ref.range)
+    let text = ref.text[rating]
+    if (borderline && rating !== 'ok') {
+      text = `Der Wert liegt nur knapp ${rating === 'low' ? 'unter' : 'über'} dem Richtwert, einzelne Umdrehungen liegen schon im Bereich – erst nachmessen, bevor du etwas verstellst. Zur Einordnung: ${text}`
+    } else if (borderline) {
+      text = `${text} Er liegt allerdings nah an der Grenze.`
+    }
     return {
       id,
       title,
@@ -393,7 +450,8 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       reference: `${rangeText(ref.range)} (${ref.label})`,
       range: ref.range,
       rating,
-      text: ref.text[rating],
+      borderline,
+      text,
       source: ref.source,
     }
   }
@@ -404,10 +462,11 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       title: 'Sattelhöhe (Kniebeugung am unteren Totpunkt)',
       metric: knee,
       reference: `${rangeText(REFERENCE.kneeFlexionAtBdc)} (dynamisch gemessen)`,
-      range: REFERENCE.kneeFlexionAtBdc,
+      range: kneeRange,
       source: SOURCES.knee,
       rating: kneeRating,
-      text: kneeRating ? kneeText[kneeRating] : notMeasurable,
+      borderline: kneeBorderline,
+      text: kneeTextValue,
     },
     upper('hip', 'Hüftwinkel am oberen Totpunkt', summary.hipAtTdc, noReference, {
       reference: 'kein Richtwert für dein Rad (Info)',
@@ -420,6 +479,7 @@ export function buildFindings(summary: CycleSummary, bikeType: BikeType | null =
       range: REFERENCE.anklePlantarflexionAtBdc,
       source: SOURCES.ankle,
       rating: ankleRating,
+      borderline: ankle ? isBorderline(ankle, REFERENCE.anklePlantarflexionAtBdc) : false,
       text: ankleTextValue,
     },
     upper(

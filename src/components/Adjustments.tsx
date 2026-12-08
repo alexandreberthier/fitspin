@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
 import { ADJUST } from '../config'
 import { formatRange, handlebarHeightChange, measurementScale, saddleHeightChange } from '../lib/adjust'
-import type { CycleSummary, Finding } from '../lib/analysis'
+import { needsAdjustment, type CycleSummary, type Finding } from '../lib/analysis'
 import { handlebarDirection, upperReference } from '../lib/references'
 import type { BikeProfile } from '../settings'
+import { EditBikeButton } from './EditBikeButton'
 
 interface Props {
   summary: CycleSummary
   findings: Finding[]
   profile: BikeProfile
+  /** Opens the bike details (crank length / body height). */
+  onEditBike?: () => void
 }
 
 function Guide({ title, children }: { title: string; children: ReactNode }) {
@@ -123,21 +126,25 @@ function CrankInfo({ crankLengthMm }: { crankLengthMm: number | null }) {
 }
 
 /** "What you can adjust": ordered, actionable hints with mm estimates and how-to guides. */
-export function Adjustments({ summary, findings, profile }: Props) {
+export function Adjustments({ summary, findings, profile, onEditBike }: Props) {
   const knee = findings.find((f) => f.id === 'knee')
   const hip = findings.find((f) => f.id === 'hip')
-  const off = (f: Finding | undefined) => f?.rating === 'low' || f?.rating === 'high'
-  const kneeOff = off(knee)
-  const hipOff = off(hip)
+  // Borderline values (bound within the spread) never lead to an adjustment, only to a second measurement.
+  const kneeOff = needsAdjustment(knee)
+  const hipOff = needsAdjustment(hip)
   const tt = profile.bikeType === 'tt'
-  // Upper-body values that are rated for this bike type and outside their range.
-  const upperOff = findings.filter((f) => (f.id === 'hip' || f.id === 'back' || f.id === 'shoulder') && off(f))
+  const adjustable = (f: Finding) => f.id === 'knee' || f.id === 'hip' || f.id === 'back' || f.id === 'shoulder'
+  // Upper-body values that are rated for this bike type and clearly outside their range.
+  const upperOff = findings.filter((f) => f.id !== 'knee' && adjustable(f) && needsAdjustment(f))
+  const borderlineOff = findings.filter(
+    (f) => adjustable(f) && f.borderline && (f.rating === 'low' || f.rating === 'high'),
+  )
   const scale = measurementScale(summary, profile)
   const saddle = saddleHeightChange(summary, scale?.mmPerPx ?? null)
   const hipRef = upperReference('hip', profile.bikeType)
   const bars = hipRef ? handlebarHeightChange(summary, scale?.mmPerPx ?? null, hipRef.range) : null
   const stepLabel = kneeOff ? 'Schritt 2 – erst nach dem Sattel' : 'Schritt 1'
-  const direction = handlebarDirection(findings)
+  const direction = handlebarDirection(findings.filter((f) => !f.borderline))
   const conflict = direction === 'conflict'
 
   const saddleTarget =
@@ -156,7 +163,9 @@ export function Adjustments({ summary, findings, profile }: Props) {
 
       {!kneeOff && upperOff.length === 0 && (
         <p className="rounded-[2rem] bg-leaf-soft p-6">
-          Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.
+          {borderlineOff.length > 0
+            ? 'Nach dieser Messung musst du nichts verstellen. Einzelne Werte liegen knapp außerhalb des Richtwerts – eine zweite Aufnahme zeigt, ob sich das bestätigt.'
+            : 'Nach dieser Messung musst du nichts verstellen – die bewerteten Werte liegen im Richtwert.'}
         </p>
       )}
 
@@ -178,7 +187,8 @@ export function Adjustments({ summary, findings, profile }: Props) {
             <p className="mt-2">
               {scale
                 ? 'Eine Millimeter-Schätzung war mit dieser Aufnahme nicht möglich – verstelle in kleinen Schritten und miss neu.'
-                : 'Gib unten unter „Dein Rad“ deine Kurbellänge (oder deine Körpergröße) an, dann schätzt die App, um wie viele Millimeter.'}
+                : 'Mit deiner Kurbellänge (oder deiner Körpergröße) schätzt die App, um wie viele Millimeter.'}{' '}
+              {!scale && <EditBikeButton onClick={onEditBike} />}
             </p>
           )}
           {saddle && saddle.maxMm > ADJUST.largeChangeMm && (
@@ -234,7 +244,10 @@ export function Adjustments({ summary, findings, profile }: Props) {
             </p>
           )}
           {!tt && hipOff && !conflict && !bars && !scale && (
-            <p className="mt-2">Mit deiner Kurbellänge oder Körpergröße (unter „Dein Rad“) gibt es auch eine grobe Schätzung in mm.</p>
+            <p className="mt-2">
+              Mit deiner Kurbellänge oder Körpergröße gibt es auch eine grobe Schätzung in mm.{' '}
+              <EditBikeButton onClick={onEditBike} />
+            </p>
           )}
           <p className="mt-2 text-sm text-ink-soft">
             Richt- bzw. Orientierungswerte für deinen Radtyp. Ändere immer nur eine Sache und miss danach neu.

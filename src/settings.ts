@@ -30,6 +30,21 @@ export interface BikeProfile {
   bodyHeightCm: number | null
 }
 
+/** Short summary of the bike details, e.g. "Rennrad · Kurbel 172,5 mm"; null if nothing is entered. */
+export function describeBikeProfile(profile: BikeProfile): string | null {
+  const parts: string[] = []
+  if (profile.bikeType) parts.push(BIKE_TYPES[profile.bikeType])
+  if (profile.crankLengthMm) parts.push(`Kurbel ${profile.crankLengthMm.toLocaleString('de-DE')} mm`)
+  if (profile.saddleHeightMm) parts.push(`Sattel ${profile.saddleHeightMm} mm`)
+  if (profile.bodyHeightCm) parts.push(`${profile.bodyHeightCm} cm groß`)
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
+/** True if bike type and a scale for mm estimates (crank length or body height) are known. */
+export function isBikeProfileComplete(profile: BikeProfile): boolean {
+  return profile.bikeType !== null && (profile.crankLengthMm !== null || profile.bodyHeightCm !== null)
+}
+
 const PROFILE_STORAGE_KEY = 'bike-fitting:bike'
 const EMPTY_PROFILE: BikeProfile = { bikeType: null, crankLengthMm: null, saddleHeightMm: null, bodyHeightCm: null }
 

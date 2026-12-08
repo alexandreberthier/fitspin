@@ -147,4 +147,12 @@ Meilensteine 1–5 umgesetzt (Stand 01.12.2026). Offene Punkte:
   Restunterschied Edge↔Firefox: gleiche Umdrehungen, Winkel ±1° (Knöchel bis ±3°), weil jeder Browser die
   Videofarben minimal anders umrechnet (Firefox liefert schon umgerechnete Bilder, bitgleich ist also nicht möglich).
   Echtes Safari (Mac/iPhone) noch nicht getestet – Playwright-WebKit unter Windows kann keine Videos dekodieren.
+- Nutzerführung überarbeitet (08.12.2026): „Dein Rad“ als kompakte Zeile mit „Ändern“ – auf der Startseite
+  zugeklappt, während der Auswertung („Während du wartest“) und ganz oben im Bericht; Hinweise wie „Jetzt angeben“
+  öffnen das Feld. Am Handy steht das Video mit Skelett direkt unter dem Ergebnis, Vorschaubild = erster UT.
+  Am PC ist „Handy als Kamera“ der empfohlene Weg (Webcam nur, wenn sie genau seitlich stehen kann); „Lieber alles
+  am Handy?“ ist zugeklappt. Unbewertete Werte stehen kompakt unter „Nur zur Info“.
+- Grenzbereich: Liegt eine Richtwert-Grenze innerhalb Median ± Streuung, heißt es „knapp …“ – keine Verstell-Empfehlung,
+  sondern zweite Messung (Richtwerte selbst unverändert). Die Fußstellung zählt nicht in „x von y bewerteten Werten“
+  (Richtwert nur Praxiserfahrung, stützt nur das Knie).
 - Als Nächstes: Test mit echter Kamera/echtem Handy, Meilenstein 6 (KOPS-Näherung, Veröffentlichung).

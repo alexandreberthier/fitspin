@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ANALYSIS } from '../config'
 import { FlowLayout } from '../components/FlowLayout'
+import { BikePanel } from '../components/BikePanel'
 import { IconCheck } from '../components/icons'
 import { Report } from '../components/Report'
 import { keepScreenOn } from '../pose/camera'
@@ -11,7 +12,7 @@ import { formatClock, formatRemaining } from '../lib/format'
 import type { SavedMeasurement } from '../lib/history'
 import { RemainingTimeEstimator } from '../lib/progress'
 import type { TimeWindow } from '../lib/videoWindow'
-import type { BikeProfile } from '../settings'
+import { isBikeProfileComplete, type BikeProfile } from '../settings'
 
 export interface VideoSession {
   /** Unique id of this analysis (used for the history). */
@@ -43,6 +44,8 @@ const STAGES = ['Erkennung laden', 'Bewegung erkennen', 'Winkel auswerten']
 export function ResultPage({ session, profile, onProfileChange, history, onSave }: Props) {
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [partial, setPartial] = useState<{ window: TimeWindow; duration: number } | null>(null)
+  // The waiting time is a good moment to ask for the bike details (open only if something is missing).
+  const [bikeOpen, setBikeOpen] = useState(() => !isBikeProfileComplete(profile))
 
   useEffect(() => {
     const controller = new AbortController()
@@ -184,6 +187,18 @@ export function ResultPage({ session, profile, onProfileChange, history, onSave 
             Abbrechen
           </a>
         </div>
+      )}
+
+      {state.kind !== 'error' && (
+        <BikePanel
+          className="lg:max-w-3xl"
+          title="Während du wartest: Dein Rad"
+          profile={profile}
+          onChange={onProfileChange}
+          open={bikeOpen}
+          onOpenChange={setBikeOpen}
+          hint="Damit die Hinweise zu deinem Rad passen und die App Millimeter schätzen kann. Du kannst es auch später im Ergebnis ändern."
+        />
       )}
     </FlowLayout>
   )

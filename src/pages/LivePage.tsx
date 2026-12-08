@@ -523,7 +523,39 @@ export function LivePage({ bikeType, onRecorded }: Props) {
           )}
 
           {support === 'ok' ? (
-            <div className={`grid gap-3 ${phoneOption ? 'sm:grid-cols-2' : ''}`}>
+            phoneOption ? (
+              // Desktop: a webcam rarely stands exactly side-on to the bike, a phone does – so the phone
+              // is the recommended camera and the webcam the alternative.
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={startPhone}
+                  className="relative flex flex-col items-start rounded-[2rem] bg-brand p-6 text-left text-on-brand transition hover:bg-brand-strong"
+                >
+                  <span className="absolute top-5 right-5 rounded-full bg-cream px-3 py-1 text-xs font-semibold text-ink">
+                    Empfohlen
+                  </span>
+                  <PhoneIcon />
+                  <span className="mt-4 font-display text-xl font-bold tracking-tight">Handy als Kamera</span>
+                  <span className="mt-1 text-sm">
+                    Dein Handy filmt von der Seite, Bild und Auswertung siehst du hier am Bildschirm – ideal, wenn der
+                    PC vor dem Rad steht. Verbindung per QR-Code.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void startLocalCamera()}
+                  className="flex flex-col items-start rounded-[2rem] bg-sun-soft p-6 text-left transition hover:brightness-95"
+                >
+                  <IconRecord className="h-8 w-8" />
+                  <span className="mt-4 font-display text-xl font-bold tracking-tight">Webcam verwenden</span>
+                  <span className="mt-1 text-sm text-ink/80">
+                    Nur sinnvoll, wenn die Webcam genau seitlich zum Rad stehen kann (z. B. Laptop auf einem Stuhl
+                    neben dem Rad).
+                  </span>
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
                 onClick={() => void startLocalCamera()}
@@ -537,20 +569,7 @@ export function LivePage({ bikeType, onRecorded }: Props) {
                   {desktop ? 'Kamera dieses Computers – auswählbar, falls du mehrere hast.' : 'Kamera dieses Handys.'}
                 </span>
               </button>
-              {phoneOption && (
-                <button
-                  type="button"
-                  onClick={startPhone}
-                  className="flex flex-col items-start rounded-[2rem] bg-sun-soft p-6 text-left transition hover:brightness-95"
-                >
-                  <PhoneIcon />
-                  <span className="mt-4 font-display text-xl font-bold tracking-tight">Handy als Kamera</span>
-                  <span className="mt-1 text-sm text-ink/80">
-                    Das Handy filmt, Bild und Auswertung siehst du hier am PC. Verbindung per QR-Code.
-                  </span>
-                </button>
-              )}
-            </div>
+            )
           ) : (
             <div role="alert" className="rounded-2xl bg-sun-soft p-5 text-sm">
               {support === 'insecure' ? (
